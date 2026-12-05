@@ -152,25 +152,6 @@ class TouchMonitor(object):
             self._touch_peers.broadcast_node_message('/event/touch', self._touch_state)
 
 
-class GPIOMonitor(object):
-    def __init__(self, touch_peers):
-        self._touch_peers = touch_peers
-        self._pins = set()
-        for page in config.pages:
-            for link in page['links']:
-                if link['type'] == 'gpio':
-                    self._pins.add(link['options']['pin'])
-        print("gpios active: %s" % (self._pins,), file=sys.stderr)
-        for pin in self._pins:
-            ibdevice.gpio.monitor(pin)
-
-    def run(self):
-        for pin, high in ibdevice.gpio.poll_forever():
-            self._touch_peers.broadcast_node_message('/event/gpio', dict(
-                pin = pin,
-                high = high,
-            ))
-
 def run_in_thread(fn):
     def wrap():
         try:
@@ -186,10 +167,8 @@ def run_in_thread(fn):
 if __name__ == "__main__":
     touch_peers = TouchPeers(local_only=config.local_only)
     touch_monitor = TouchMonitor(touch_peers)
-    gpio_monitor = GPIOMonitor(touch_peers)
 
     run_in_thread(touch_monitor.run)
-    run_in_thread(gpio_monitor.run)
     run_in_thread(clock_loop)
     run_in_thread(thumbs_loop)
 
