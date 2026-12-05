@@ -93,3 +93,10 @@ def test_prefix_locked_by_offers(editor):
                 "categories: [{id: 'c', name: 'TV', kind: 'offers', prefix: 'TV'}],"
                 "offers: [{id: 'o', category: 'c', code: 'TV001'}], code_counters: {}}})")
     assert locked(editor, "c") is True
+
+
+def test_new_category_settings_saved(editor):
+    commit(editor, "set_config", {"key": "new_category", "val": False})
+    commit(editor, "set_config", {"key": "new_category_name", "val": "Arrivages"})
+    cfg = saved(editor)
+    assert cfg["new_category"] is False and cfg["new_category_name"] == "Arrivages"

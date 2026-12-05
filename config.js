@@ -528,6 +528,27 @@ Vue.component('settings-tab', {
             @change='set_int(f, $event.target)'>
         </div>
       </div>
+      <h3>Nouveautés</h3>
+      <p class='help-block'>
+        Les offres ajoutées depuis moins de {{config.new_days}} jour(s) portent le badge « Nouveau »
+        et apparaissent aussi dans une catégorie automatique, en tête du sommaire.
+        Elles en sortent seules une fois ce délai passé (0 = désactivé).
+      </p>
+      <div class='row'>
+        <div class='col-xs-4 form-group'>
+          <label class='checkbox-inline'>
+            <input type='checkbox' :checked='config.new_category !== false'
+              @change='set_value("new_category", $event.target.checked)'>
+            Afficher la catégorie automatique
+          </label>
+        </div>
+        <div class='col-xs-4 form-group'>
+          <label>Nom de la catégorie</label>
+          <input type='text' class='form-control' maxlength='30' placeholder='NOUVEAUTÉS'
+            :value='config.new_category_name' :disabled='config.new_category === false'
+            @change='set_value("new_category_name", $event.target.value.trim() || "NOUVEAUTÉS")'>
+        </div>
+      </div>
       <h3>Horaires d'ouverture</h3>
       <p class='help-block'>En dehors de ces horaires, la borne passe en mode nuit (écran noir).</p>
       <table class='table table-condensed'>
@@ -563,7 +584,7 @@ Vue.component('settings-tab', {
       {key: 'idle_timeout', title: 'Inactivité avant le repos (s)', min: 1},
       {key: 'idle_duration', title: 'Durée par offre au repos (s)', min: 1},
       {key: 'info_every', title: 'Une page d\'infos toutes les N offres', min: 1},
-      {key: 'new_days', title: 'Badge « Nouveau » (jours)', min: 0},
+      {key: 'new_days', title: 'Nouveautés : durée (jours)', min: 0},
       {key: 'selection_max', title: 'Sélection maximale', min: 1},
     ],
   }),
@@ -580,6 +601,9 @@ Vue.component('settings-tab', {
         return
       }
       this.$store.commit('set_config', {key: f.key, val: val})
+    },
+    set_value(key, val) {
+      this.$store.commit('set_config', {key: key, val: val})
     },
     set_hours(day, key, val, input) {
       const h = this.config.opening_hours[day]

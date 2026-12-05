@@ -95,3 +95,47 @@ def test_offer_of_unknown_category_ignored(lua):
     assert "z" not in m["offer_by_id"]
     assert ids(m["idle_offers"]) == ["a"]
     assert "nope" not in m["by_category"]
+
+
+NEW = "__nouveautes__"
+
+
+def test_new_category_first_on_summary_with_recent_offers(lua):
+    offers = [offer("a", "c1", "TV001", added="2026-12-01"),
+              offer("b", "c2", "HIFI001", added="2026-12-04"),
+              offer("c", "c1", "TV002", added="2026-10-01")]
+    m = build(lua, [cat("c1"), cat("c2")], offers, new_days=7)
+    first = m["summary"][0]
+    assert first["id"] == NEW and first["name"] == "NOUVEAUTÉS" and first["count"] == 2
+    assert first["auto"] is True
+    # plus recente d'abord, et toujours presente dans sa propre categorie
+    assert ids(m["by_category"][NEW]) == ["b", "a"]
+    assert ids(m["by_category"]["c1"]) == ["c", "a"]
+    assert [s["id"] for s in m["summary"]][1:] == ["c1", "c2"]
+
+
+def test_new_category_custom_name_and_disabled(lua):
+    offers = [offer("a", added="2026-12-05")]
+    m = build(lua, [cat("c1")], offers, new_category_name="Arrivages")
+    assert m["summary"][0]["name"] == "Arrivages"
+    m = build(lua, [cat("c1")], offers, new_category=False)
+    assert [s["id"] for s in m["summary"]] == ["c1"]
+    assert NEW not in m["by_category"]
+
+
+def test_new_category_hidden_when_empty_or_no_clock(lua):
+    offers = [offer("a", added="2026-01-01")]
+    m = build(lua, [cat("c1")], offers)
+    assert [s["id"] for s in m["summary"]] == ["c1"]
+    m = build(lua, [cat("c1")], [offer("a", added="2026-12-05")],
+              clock={"valid": False, "today": "2026-12-05"})
+    assert [s["id"] for s in m["summary"]] == ["c1"]
+
+
+def test_new_category_ignores_info_pages_and_zero_days(lua):
+    cats = [cat("c1"), cat("i", kind="info")]
+    offers = [offer("a", "c1", added="2026-12-05"), offer("p", "i", code="", added="2026-12-05")]
+    m = build(lua, cats, offers)
+    assert ids(m["by_category"][NEW]) == ["a"]
+    m = build(lua, cats, offers, new_days=0)
+    assert NEW not in m["by_category"]

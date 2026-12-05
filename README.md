@@ -19,6 +19,7 @@ Une offre = une seule image, au format **1440×1080 (4:3)**. Une image d'un autr
 Options d'une offre :
 - **Retirer automatiquement le** : à partir de cette date, l'offre n'est plus affichée.
 - Le badge **« Nouveau »** s'affiche automatiquement pendant 7 jours après l'ajout (durée réglable).
+- Pendant cette même durée, l'offre apparaît **aussi** dans la catégorie automatique **« NOUVEAUTÉS »**, placée en tête du sommaire (la plus récente d'abord). Elle en sort seule à la fin du délai et reste dans sa propre catégorie. Réglages : onglet *Réglages*, rubrique *Nouveautés* (durée, nom, affichage ou non ; 0 jour = désactivé).
 
 Les codes sont attribués une seule fois : un code d'une offre retirée n'est **jamais réutilisé**.
 

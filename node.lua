@@ -258,7 +258,8 @@ local function draw_category_tile(cat, r, index)
         ui.image(images, thumb_file(cat.tile), r, 1, nil, r[3] - r[1], r[4] - r[2])
     else
         local colors = ui.TILE_COLORS
-        ui.rect(r, colors[(index - 1) % #colors + 1])
+        -- tuile automatique des nouveautes : couleur du badge « Nouveau »
+        ui.rect(r, cat.auto and C.new or colors[(index - 1) % #colors + 1])
         ui.text_center({r[1], r[2], r[3], strip[2]}, cat.name or "", 64, C.white)
     end
     ui.rect(strip, C.dark, 0.8)
@@ -536,6 +537,9 @@ util.json_watch("config.json", function(c)
     ui.set_font(asset_name(c.font))
     cat_names = {}
     for _, cat in ipairs(c.categories or {}) do cat_names[cat.id] = cat.name end
+    local new_name = c.new_category_name
+    if type(new_name) ~= "string" or new_name == "" then new_name = catalog.NEW_NAME end
+    cat_names[catalog.NEW_ID] = new_name
     ensure_app()
     rebuild()
 end)

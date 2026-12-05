@@ -233,11 +233,25 @@
             "default": 5
         },
         {
-            "title": "Badge « Nouveau » (jours)",
+            "title": "Nouveautés : durée en jours (badge et catégorie)",
             "ui_width": 4,
             "name": "new_days",
             "type": "integer",
             "default": 7
+        },
+        {
+            "title": "Catégorie automatique des nouveautés",
+            "ui_width": 4,
+            "name": "new_category",
+            "type": "boolean",
+            "default": true
+        },
+        {
+            "title": "Nom de la catégorie des nouveautés",
+            "ui_width": 4,
+            "name": "new_category_name",
+            "type": "string",
+            "default": "NOUVEAUTÉS"
         },
         {
             "title": "Sélection maximale",

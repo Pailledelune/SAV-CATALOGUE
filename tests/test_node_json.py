@@ -49,3 +49,9 @@ def test_control_ui_declared_and_present():
     meta = json.load(open(os.path.join(ROOT, "node.json"), encoding="utf-8"))
     assert meta["control_ui"] == "control.html"
     assert os.path.exists(os.path.join(ROOT, "control.html"))
+
+
+def test_new_category_options():
+    opts = {o["name"]: o for o in load("node.json")["options"]}
+    assert opts["new_category"]["type"] == "boolean" and opts["new_category"]["default"] is True
+    assert opts["new_category_name"]["default"] == "NOUVEAUTÉS"
