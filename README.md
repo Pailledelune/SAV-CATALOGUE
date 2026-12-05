@@ -1,95 +1,88 @@
-# Package SAV
+# Package SAV — borne tactile des offres d'occasion
 
-Package info-beamer dérivé du [Touch Player](https://github.com/info-beamer/package-touch-player) d'info-beamer (licence BSD, voir `COPYRIGHT`). Pour l'instant, c'est une copie renommée de la version 2023-03-07 du Touch Player.
+Package info-beamer pour une borne tactile en libre-service du service après-vente : les clients parcourent les offres d'occasion par catégorie, agrandissent une offre et constituent une sélection (« Ma sélection ») qu'ils montrent à un vendeur. Au repos, la borne fait défiler les offres en grand, entrecoupées de pages d'informations SAV.
 
-This package allows you to created interactive video/image displays. Users can navigate content by touch. Each page consists
-of a single piece of content shown on the screen. You can create touchable links to navigate to other pages.
-Additionally you can specify timeouts so content can automatically transition between pages without user interaction.
+Matériel : Raspberry Pi 4 ou 5 sous info-beamer hosted, écran tactile Full HD en **paysage** (1920×1080).
 
-## Configuration
+## Utilisation quotidienne
 
-Create a new setup. You will be greeted by the default configuration:
+Tout se fait dans le tableau de bord info-beamer, dans la configuration du package (éditeur « Catalogue »).
 
-![Index page](doc-index.png)
+### Ajouter une offre
 
-In the _General settings_ section you should set the target resolution of your content as well as the rotation of your
-screens. The resolution doesn't necessarily have to match the resolution on your screens. It's mostly used to figure
-out the aspect ratio and how content placement works.
+1. Préparer l'**image de l'offre** (voir « Préparer une affichette »).
+2. Ouvrir l'éditeur, choisir l'image (PNG ou JPEG) et la **catégorie** dans le menu déroulant.
+3. Valider. La borne attribue automatiquement le **code** (préfixe de la catégorie + numéro, par exemple `TV001`) et enregistre la date d'ajout.
 
-Click on the small content icon left to the _Index_ line. You'll see the page editor:
+Une offre = une seule image, au format **1440×1080 (4:3)**. Une image d'un autre format est affichée entière et centrée, avec des bandes, sans déformation.
 
-![Page editor 1](doc-page1.png)
+Options d'une offre :
+- **Retirer automatiquement le** : à partir de cette date, l'offre n'est plus affichée.
+- Le badge **« Nouveau »** s'affiche automatiquement pendant 7 jours après l'ajout (durée réglable).
 
-This page allows you to edit the selected page and create or link other pages. Here is what you can do:
+Les codes sont attribués une seule fois : un code d'une offre retirée n'est **jamais réutilisé**.
 
-1. The top left button allows you to navigate back to the page index.
-1. This text field allows you to name the current page. This makes it easier to work with your content.
-1. Allows you to select the video or image shown on this page.
-1. Previews the current page. The size and aspect ratio is determined by the resolution and rotation settings on the index
-   page. You can click and drag an area on the screen preview to create a new touchable link. See below.
-1. This button allows you to create a new touch link to another page. This will cover the complete screen. If you want to
-   create a smaller touch area, drag/drop on the preview screen (4.) instead.
-1. This creates a new timeout navigation.
+### Retirer une offre
 
-A page on it's own is pretty boring and will endlessly loop its configured content (changable by clicking on 3.). Pages
-get interesting if you link them to other pages. There are multiple ways to create new links: Click on 5. or 6. to create
-a fullscreen touch area or timeout link. If you want to have multiple touch areas resulting in different target pages,
-click and drag on the preview area (4.) instead.
+Dans la liste (filtrable par catégorie, avec le code affiché), supprimer l'offre en un clic, ou renseigner une date « Retirer automatiquement le » pour qu'elle disparaisse seule.
 
-Here's a page with two links added already:
+### Gérer les catégories
 
-![Page editor 2](doc-page2.png)
+- Une catégorie a un nom, un **préfixe de code** (2 à 4 lettres, unique), une image de tuile facultative, et deux cases : « visible au sommaire » et « dans le défilement au repos ». L'ordre est modifiable.
+- Le **préfixe est verrouillé** dès qu'une première offre a été créée avec lui.
+- Une catégorie qui contient des offres **ne peut pas être supprimée** : retirer d'abord ses offres.
+- Une catégorie de type **Informations** n'apparaît jamais au sommaire : ses pages (sans code ni badge) sont intercalées au repos. Format des pages : **1920×980**.
 
-This page has a single touch link and a timeout link configured. Let's go through the interface:
+### Préparer une affichette avec les modèles
 
-1. This is a configured touch area. When the user touches the area, the configuration in 2. decides what happens.
-1. This is the corresponding configuration for the above touch area. It's also color coded, so this configuration
-   is for the red area in the preview screen. 
-1. There are two types of links. This is a touch link. A user has to activate it by touching the screen.
-1. This is a timeout link. After a configured time (10 seconds in the example), the screen navigates to the
-   configured target page.
-1. Every link triggers an animation when transitioning to the target page. You can chose from the available
-   effects here.
-1. Chose the target page from your existing pages.
-1. Select _Previous page_ if you want to navigate to the previous page. If you think about a browser, this
-   is essentially a "back button".
-1. If you want to create a new page, click _Create new page_
+Le dossier `modeles/` contient deux modèles à ouvrir dans un logiciel de retouche d'image (zones en gris clair à remplacer, ne pas les laisser dans l'image finale) :
 
-You can simulate some of the content navigation by clicking on the touch areas (1. in the above screenshot)
-or by clicking on the small preview next to 3./4.
+- `offre-1440x1080.png` : zones « Photo du produit », « Prix », « Description / état / garantie ». Les deux zones hachurées en haut sont **réservées** : à gauche le badge « Nouveau » (220×90), à droite le code (260×90), ajoutés par la borne. Laisser ces zones libres.
+- `info-1920x980.png` : modèle des pages d'informations (« Titre », « Visuel », « Texte »).
 
-If you need help with this package, you can post to this thread on the
-[info-beamer community forum](https://community.infobeamer.com/t/404).
+Garder la marge de 40 px autour du contenu, puis exporter en PNG ou JPEG à la taille exacte du modèle.
 
-# Changelog
+### Bandeau du bas
 
-## Version 2026-12-05
+Le bandeau affiche le **logo**, le **nom** de l'enseigne et des **messages** courts qui alternent (heure à droite). On peut aussi le remplacer entièrement par **une seule image 1920×100**.
 
-* Copie renommée du Touch Player d'info-beamer, point de départ du Package SAV
+### Horaires (mode nuit)
 
-## Version 2023-03-07
+Les horaires d'ouverture se règlent par jour de la semaine. En dehors de ces plages, la borne passe en **mode nuit** : écran noir.
 
-* Added support for propagating input events to devices running the same touch player setup within the local network.  Requires P2P enabled devices.
-* Added support for sending UDP messages for page enter/exit and link activation. This can be used to switch content on other devices.
-* Both features are not exposed through the default UI. Instead, Shift-click on the "Content Configuration" box on the left side in the setup's configuration page.
-* Added resizing and deleting touch areas within the graphical view
+### Si la borne n'est pas à l'heure ou n'a pas de réseau
 
-## Version 2022-08-18
+Le Pi n'a pas d'horloge sauvegardée : il lui faut le réseau pour connaître l'heure. Sans heure fiable, la borne se dégrade proprement :
+- pas de badge « Nouveau » ;
+- pas de mode nuit (l'écran reste allumé) ;
+- les offres dont la date de retrait est passée restent affichées.
 
-* Unify node events to work similar to the scheduled player
+Vérifier la connexion réseau de la borne ; tout revient à la normale dès que l'heure est connue.
 
-## Version 2021-09-15
+## Comportement de la borne
 
-* Update support for preserving content aspect ratio
+- Parcours : sommaire (catégories) → grille d'offres → offre agrandie → sélection.
+- **Ma sélection** contient jusqu'à **12 offres** ; elle est **vidée** quand la borne revient au repos, pour qu'un client ne voie pas celle du précédent.
+- Retour au repos après **90 s** sans contact. Au repos : **8 s** par offre, une page d'informations toutes les **5 offres** (valeurs réglables). Le premier contact pendant le repos ouvre le sommaire.
 
-## Version 2021-09-13
+## Développement
 
-* Added GPIO and keyboard support
+```
+python -m venv .venv
+.venv/Scripts/pip install -r requirements-dev.txt   # Linux/macOS : .venv/bin/pip
+.venv/Scripts/python -m pytest
+```
 
-## Version 2019-12-04
+Essayer l'éditeur avec des données factices :
 
-* Support new asset chooser
+```
+python dev/serve.py
+```
 
-## Version 2019-08-23
+puis ouvrir <http://localhost:8765/config.html>.
 
-* Now marked as compatible with the Pi4
+Régénérer les modèles d'affichettes : `python tools/make_templates.py` (écrit dans `modeles/`).
+
+## Origine et licence
+
+Package dérivé du [Touch Player](https://github.com/info-beamer/package-touch-player) d'info-beamer (licence BSD). Voir le fichier `COPYRIGHT` pour les mentions et la licence.
