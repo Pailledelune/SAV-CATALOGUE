@@ -2,12 +2,12 @@
     "name": "Borne SAV",
     "custom_ui": "config.html",
     "permissions": {
-        "gpio": "Might need access to GPIO",
         "input": "Might need access to input devices",
         "network": "Needs network access for synchronization across devices"
     },
     "optional": [
-        ".*(html|js)$"
+        ".*(html|js)$",
+        "^(dev|docs|tests|tools|modeles)/"
     ],
     "options": [
         {
@@ -197,14 +197,14 @@
             "default": {}
         },
         {
-            "title": "Colonnes du sommaire",
+            "title": "Colonnes de la grille d'offres",
             "ui_width": 4,
             "name": "grid_cols",
             "type": "integer",
             "default": 3
         },
         {
-            "title": "Lignes du sommaire",
+            "title": "Lignes de la grille d'offres",
             "ui_width": 4,
             "name": "grid_rows",
             "type": "integer",
@@ -346,6 +346,12 @@
                     "close": "19:30"
                 }
             ]
+        },
+        {
+            "title": "Police",
+            "name": "font",
+            "type": "font",
+            "default": "default-font.ttf"
         },
         {
             "title": "Touch calibration",

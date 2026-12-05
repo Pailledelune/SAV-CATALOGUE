@@ -13,3 +13,33 @@ def test_node_json_options():
     offer_fields = {i["name"]: i for i in opts["offers"]["items"]}
     assert offer_fields["asset"]["type"] == "resource"
     assert opts["grid_cols"]["default"] == 3 and opts["idle_timeout"]["default"] == 90
+
+
+def load(name):
+    return json.load(open(os.path.join(ROOT, name), encoding="utf-8"))
+
+
+def test_node_json_font_option():
+    opts = {o["name"]: o for o in load("node.json")["options"]}
+    assert opts["font"]["type"] == "font"
+    assert opts["font"]["default"] == "default-font.ttf"
+
+
+def test_node_json_permissions_and_optional():
+    node = load("node.json")
+    assert "gpio" not in node["permissions"]
+    assert set(node["permissions"]) == {"input", "network"}
+    assert ".*(html|js)$" in node["optional"]
+    assert "^(dev|docs|tests|tools|modeles)/" in node["optional"]
+
+
+def test_grid_labels():
+    opts = {o["name"]: o for o in load("node.json")["options"]}
+    assert opts["grid_cols"]["title"] == "Colonnes de la grille d'offres"
+    assert opts["grid_rows"]["title"] == "Lignes de la grille d'offres"
+
+
+def test_package_desc():
+    assert load("package.json")["desc"] == (
+        u"Borne tactile catalogue des produits d'occasion du SAV "
+        u"(basée sur le Touch Player d'info-beamer)")

@@ -1,7 +1,7 @@
 {
     "name": "Package SAV",
     "author": "Gaetan",
-    "desc": "Lecteur interactif tactile image/vidéo (basé sur le Touch Player d'info-beamer)",
+    "desc": "Borne tactile catalogue des produits d'occasion du SAV (basée sur le Touch Player d'info-beamer)",
     "version": "2026-12-05",
     "platforms": ["pi/epoch-2", "pi-5"],
     "offline": {
