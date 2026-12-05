@@ -14,7 +14,7 @@ function M.new(opts)
     self.idle_timeout = opts.idle_timeout or 90
     self.selection = selection.new(opts.selection_max or 12)
     self.model = {summary = {}, by_category = {}, idle_offers = {},
-                  info_pages = {}, offer_by_id = {}}
+                  info_pages = {}, offer_by_id = {}, info_by_category = {}}
     self.last_activity = nil
     self.state = {screen = "idle", summary_page = 1, page = 1}
     return self
@@ -37,6 +37,11 @@ end
 
 local function category_list(self, cat_id)
     return cat_id and self.model.by_category[cat_id] or nil
+end
+
+local function info_list(self, cat_id)
+    local by = self.model.info_by_category
+    return cat_id and by and by[cat_id] or nil
 end
 
 local function go_summary(self)
@@ -72,6 +77,15 @@ function M:set_model(model)
                 go_summary(self)
             end
         end
+    elseif s.screen == "info" then
+        local list = info_list(self, s.category)
+        if not (list and index_in(list, s.offer)) then
+            if list and #list > 0 then
+                s.offer = list[1].id
+            else
+                go_summary(self)
+            end
+        end
     elseif s.screen == "grid" then
         local list = category_list(self, s.category)
         if not list or #list == 0 then
@@ -98,7 +112,13 @@ function M:action(name, arg, now)
         go_summary(self)
     elseif name == "open_category" then
         local list = category_list(self, arg)
-        if list and #list > 0 then go_grid(self, arg, 1) end
+        local pages = info_list(self, arg)
+        if list and #list > 0 then
+            go_grid(self, arg, 1)
+        elseif pages and #pages > 0 then
+            -- pages d'informations : visionneuse plein ecran, page par page
+            s.screen, s.category, s.offer = "info", arg, pages[1].id
+        end
     elseif name == "open_offer" then
         local offer = arg and self.model.offer_by_id[arg]
         local list = offer and category_list(self, offer.category)
@@ -110,7 +130,9 @@ function M:action(name, arg, now)
             s.screen, s.category, s.offer = "zoom", offer.category, arg
         end
     elseif name == "close_offer" then
-        if s.screen == "zoom" then
+        if s.screen == "info" then
+            go_summary(self)
+        elseif s.screen == "zoom" then
             local list = category_list(self, s.category)
             local i = list and index_in(list, s.offer)
             if i then
@@ -126,7 +148,14 @@ function M:action(name, arg, now)
             s.page = clamp(s.page + d, 1, layout.pages(#list, self.per_page))
         end
     elseif name == "prev_offer" or name == "next_offer" then
-        if s.screen == "zoom" then
+        if s.screen == "info" then
+            local list = info_list(self, s.category) or {}
+            local i = index_in(list, s.offer)
+            if i then
+                local d = name == "next_offer" and 1 or -1
+                s.offer = list[clamp(i + d, 1, #list)].id
+            end
+        elseif s.screen == "zoom" then
             local list = category_list(self, s.category) or {}
             local i = index_in(list, s.offer)
             if i then

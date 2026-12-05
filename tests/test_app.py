@@ -187,3 +187,44 @@ def test_to_idle_forces_idle_and_clears_selection(lua):
             a.selection:count()}
     """)
     assert py(r) == ["idle", "nil", "nil", 0]
+
+
+INFO_SETUP = """
+local catalog = require("catalog")
+local app = require("app")
+local m = catalog.build({
+    categories = {{id = "c1", name = "Un", kind = "offers"},
+                  {id = "i", name = "Infos", kind = "info", on_summary = true}},
+    offers = {{id = "o1", code = "A1", asset = "a.jpg", category = "c1"},
+              {id = "p1", code = "", asset = "p1.jpg", category = "i"},
+              {id = "p2", code = "", asset = "p2.jpg", category = "i"}},
+}, {valid = false})
+local a = app.new({per_page = 6, idle_timeout = 90, selection_max = 12})
+a:set_model(m)
+a:action("touch", nil, 1)
+"""
+
+
+def test_info_category_opens_page_viewer(lua):
+    r = lua.execute(INFO_SETUP + """
+    a:action("open_category", "i", 2)
+    local first = {a.state.screen, a.state.offer}
+    a:action("next_offer", nil, 3)
+    a:action("next_offer", nil, 4)
+    local last = a.state.offer
+    a:action("prev_offer", nil, 5)
+    local back = a.state.offer
+    a:action("close_offer", nil, 6)
+    return {first[1], first[2], last, back, a.state.screen}
+    """)
+    assert py(r) == ["info", "p1", "p2", "p1", "summary"]
+
+
+def test_info_viewer_falls_back_to_summary_when_pages_removed(lua):
+    r = lua.execute(INFO_SETUP + """
+    a:action("open_category", "i", 2)
+    a:set_model(catalog.build({categories = {{id = "c1", name = "Un", kind = "offers"}},
+        offers = {{id = "o1", code = "A1", asset = "a.jpg", category = "c1"}}}, {valid = false}))
+    return a.state.screen
+    """)
+    assert py(r) == "summary"

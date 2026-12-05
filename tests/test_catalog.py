@@ -64,7 +64,7 @@ def test_empty_category_hidden(lua):
 def test_summary_count(lua):
     offers = [offer("a", code="TV001"), offer("b", code="TV002"), offer("c", code="TV003", ends="2026-01-01")]
     m = build(lua, [cat("c1", "TV")], offers)
-    assert m["summary"] == [{"id": "c1", "name": "TV", "tile": "t-c1", "count": 2}]
+    assert m["summary"] == [{"id": "c1", "name": "TV", "tile": "t-c1", "count": 2, "kind": "offers"}]
 
 
 def test_info_not_in_summary(lua):
@@ -139,3 +139,15 @@ def test_new_category_ignores_info_pages_and_zero_days(lua):
     assert ids(m["by_category"][NEW]) == ["a"]
     m = build(lua, cats, offers, new_days=0)
     assert NEW not in m["by_category"]
+
+
+def test_info_category_on_summary_when_checked(lua):
+    cats = [cat("c1"), cat("i", name="Infos SAV", kind="info", on_summary=True),
+            cat("j", name="Cachee", kind="info", on_summary=False)]
+    offers = [offer("a", "c1"), offer("p1", "i", code=""), offer("p2", "i", code=""),
+              offer("q", "j", code="")]
+    m = build(lua, cats, offers)
+    assert [(s["id"], s.get("kind")) for s in m["summary"]] == [("c1", "offers"), ("i", "info")]
+    assert m["summary"][1]["count"] == 2
+    assert ids(m["info_by_category"]["i"]) == ["p1", "p2"]
+    assert "i" not in m["by_category"]

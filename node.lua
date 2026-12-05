@@ -88,8 +88,9 @@ local function thumb_file(asset)
     return thumbs[n] or n
 end
 
-local function count_label(n)
-    return n == 1 and "1 offre" or (n .. " offres")
+local function count_label(n, kind)
+    local word = kind == "info" and "page" or "offre"
+    return n == 1 and ("1 " .. word) or (n .. " " .. word .. "s")
 end
 
 local function add_region(rect, action, arg)
@@ -275,7 +276,7 @@ local function draw_category_tile(cat, r, index)
         ui.text_center({r[1], r[2], r[3], strip[2]}, cat.name or "", 64, C.white)
     end
     ui.rect(strip, C.dark, 0.8)
-    ui.text_center(strip, (cat.name or "") .. " · " .. count_label(cat.count), 36, C.white)
+    ui.text_center(strip, (cat.name or "") .. " · " .. count_label(cat.count, cat.kind), 36, C.white)
 end
 
 ---------------------------------------------------------------- ecrans
@@ -371,6 +372,26 @@ local function draw_zoom()
     add_region(close, "close_offer")
 end
 
+-- Pages d'informations ouvertes depuis le sommaire : une page a la fois,
+-- fleches / glissement pour passer a la suivante.
+local function draw_info()
+    local s = a.state
+    local list = (model.info_by_category or {})[s.category] or {}
+    local index
+    for i, item in ipairs(list) do
+        if item.id == s.offer then index = i end
+    end
+    local o = index and list[index]
+    if o then
+        local box = {ARROW_W, 100, 1920 - ARROW_W, 980}
+        ui.image(images, asset_name(o.asset), box, 1, nil, 1920, 980)
+    end
+    draw_side_arrows(index or 1, #list, "prev_offer", "next_offer")
+    local page_text
+    if #list > 1 then page_text = "Page " .. (index or 1) .. " / " .. #list end
+    draw_header(cat_names[s.category], page_text, true)
+end
+
 local function draw_selection()
     local ids = a.selection:ids()
     local max = a.selection.max
@@ -453,6 +474,7 @@ local SWIPES = {
     summary = {left = "summary_next", right = "summary_prev"},
     grid = {left = "next_page", right = "prev_page"},
     zoom = {left = "next_offer", right = "prev_offer"},
+    info = {left = "next_offer", right = "prev_offer"},
 }
 
 local function dispatch(ev, now)
@@ -590,6 +612,8 @@ function node.render()
             draw_grid()
         elseif scr == "zoom" then
             draw_zoom()
+        elseif scr == "info" then
+            draw_info()
         elseif scr == "selection" then
             draw_selection()
         end

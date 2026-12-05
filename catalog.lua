@@ -29,7 +29,7 @@ end
 function M.build(config, clock)
     local model = {
         summary = {}, by_category = {}, idle_offers = {},
-        info_pages = {}, offer_by_id = {},
+        info_pages = {}, offer_by_id = {}, info_by_category = {},
     }
     local new_days = tonumber(config.new_days) or 7
     local valid = clock and clock.valid and true or false
@@ -41,6 +41,7 @@ function M.build(config, clock)
         cats[c.id] = c
         order[#order + 1] = c
         if c.kind == "offers" then model.by_category[c.id] = {} end
+        if c.kind == "info" then model.info_by_category[c.id] = {} end
     end
 
     local seq = {}
@@ -61,6 +62,8 @@ function M.build(config, clock)
             local in_idle = c.in_idle ~= false
             if c.kind == "info" then
                 if in_idle then model.info_pages[#model.info_pages + 1] = item end
+                local pages = model.info_by_category[c.id]
+                pages[#pages + 1] = item
             elseif c.kind == "offers" then
                 local list = model.by_category[c.id]
                 list[#list + 1] = item
@@ -95,16 +98,21 @@ function M.build(config, clock)
         local name = config.new_category_name
         if type(name) ~= "string" or name == "" then name = M.NEW_NAME end
         model.by_category[M.NEW_ID] = news
-        model.summary[1] = { id = M.NEW_ID, name = name, count = #news, auto = true }
+        model.summary[1] = { id = M.NEW_ID, name = name, count = #news, auto = true,
+                             kind = "offers" }
     end
 
     for _, c in ipairs(order) do
+        -- pages d'informations : au sommaire seulement si la case est cochee
+        local list
         if c.kind == "offers" and c.on_summary ~= false then
-            local n = #model.by_category[c.id]
-            if n > 0 then
-                model.summary[#model.summary + 1] =
-                    { id = c.id, name = c.name, tile = c.tile, count = n }
-            end
+            list = model.by_category[c.id]
+        elseif c.kind == "info" and c.on_summary == true then
+            list = model.info_by_category[c.id]
+        end
+        if list and #list > 0 then
+            model.summary[#model.summary + 1] =
+                { id = c.id, name = c.name, tile = c.tile, count = #list, kind = c.kind }
         end
     end
     return model

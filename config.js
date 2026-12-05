@@ -366,6 +366,7 @@ Vue.component('categories-tab', {
           <div class='col-xs-3'>
             <label>Type</label>
             <select class='form-control' :value='c.kind' :disabled='has_offers(c)'
+              :title='has_offers(c) ? "Type verrouillé : la catégorie contient des offres ou des pages" : ""'
               @change='update(c, "kind", $event.target.value)'>
               <option value='offers'>Offres</option>
               <option value='info'>Informations</option>
@@ -375,7 +376,7 @@ Vue.component('categories-tab', {
             <label>Préfixe</label>
             <input class='form-control' maxlength='4' :value='c.prefix'
               :disabled='c.kind == "info" || locked(c)'
-              :title='locked(c) ? "Préfixe verrouillé : des codes ont déjà été attribués" : ""'
+              :title='c.kind == "info" ? "Pas de code pour les pages d’informations" : (locked(c) ? "Préfixe verrouillé : des codes ont déjà été attribués" : "")'
               @input='update(c, "prefix", $event.target.value.toUpperCase())'>
           </div>
           <div class='col-xs-3 text-right'>
@@ -394,9 +395,10 @@ Vue.component('categories-tab', {
           <div class='col-xs-7'>
             <div class='checkbox'>
               <label>
-                <input type='checkbox' :checked='c.on_summary' :disabled='c.kind == "info"'
+                <input type='checkbox' :checked='c.on_summary'
                   @change='update(c, "on_summary", $event.target.checked)'>
                 Visible au sommaire
+                <span class='text-muted' v-if='c.kind == "info"'>(les pages s'ouvrent une à une, en grand)</span>
               </label>
             </div>
             <div class='checkbox'>
@@ -426,9 +428,6 @@ Vue.component('categories-tab', {
   methods: {
     update(c, key, val) {
       this.$store.commit('update_category', {id: c.id, key: key, val: val})
-      if (key == 'kind' && val == 'info') {
-        this.$store.commit('update_category', {id: c.id, key: 'on_summary', val: false})
-      }
     },
     locked(c) {
       return this.$store.getters.prefix_locked(c.id)
