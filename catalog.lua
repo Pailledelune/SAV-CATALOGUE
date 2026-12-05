@@ -1,0 +1,86 @@
+-- Catalogue côté borne : config.json + date du jour -> modèle affiché.
+local M = {}
+
+-- Jours depuis 1970-01-01 (days-from-civil), nil si la chaîne est invalide.
+function M.date_ordinal(s)
+    if type(s) ~= "string" then return nil end
+    local y, m, d = s:match("^(%d%d%d%d)-(%d%d)-(%d%d)$")
+    if not y then return nil end
+    y, m, d = tonumber(y), tonumber(m), tonumber(d)
+    if m < 1 or m > 12 or d < 1 or d > 31 then return nil end
+    if m <= 2 then y = y - 1 end
+    local era = math.floor(y / 400)
+    local yoe = y - era * 400
+    local mp = (m + 9) % 12
+    local doy = math.floor((153 * mp + 2) / 5) + d - 1
+    local doe = yoe * 365 + math.floor(yoe / 4) - math.floor(yoe / 100) + doy
+    return era * 146097 + doe - 719468
+end
+
+local function code_number(code)
+    local digits = tostring(code or ""):match("(%d+)$")
+    return digits and tonumber(digits) or -1
+end
+
+function M.build(config, clock)
+    local model = {
+        summary = {}, by_category = {}, idle_offers = {},
+        info_pages = {}, offer_by_id = {},
+    }
+    local new_days = tonumber(config.new_days) or 7
+    local valid = clock and clock.valid and true or false
+    local today = valid and clock.today or nil
+    local today_ord = today and M.date_ordinal(today) or nil
+
+    local cats, order = {}, {}
+    for _, c in ipairs(config.categories or {}) do
+        cats[c.id] = c
+        order[#order + 1] = c
+        if c.kind == "offers" then model.by_category[c.id] = {} end
+    end
+
+    local seq = {}
+    for i, o in ipairs(config.offers or {}) do
+        local c = cats[o.category]
+        local expired = valid and o.ends and o.ends ~= "" and today >= o.ends
+        if c and not expired then
+            local is_new = false
+            if today_ord then
+                local added = M.date_ordinal(o.added)
+                is_new = added ~= nil and today_ord - added < new_days
+            end
+            local item = { id = o.id, code = o.code, asset = o.asset,
+                           category = o.category, is_new = is_new }
+            seq[item] = i
+            model.offer_by_id[o.id] = item
+            local in_idle = c.in_idle ~= false
+            if c.kind == "info" then
+                if in_idle then model.info_pages[#model.info_pages + 1] = item end
+            elseif c.kind == "offers" then
+                local list = model.by_category[c.id]
+                list[#list + 1] = item
+                if in_idle then model.idle_offers[#model.idle_offers + 1] = item end
+            end
+        end
+    end
+
+    local function newest_first(a, b)
+        local na, nb = code_number(a.code), code_number(b.code)
+        if na ~= nb then return na > nb end
+        return seq[a] < seq[b]
+    end
+    for _, list in pairs(model.by_category) do table.sort(list, newest_first) end
+
+    for _, c in ipairs(order) do
+        if c.kind == "offers" and c.on_summary ~= false then
+            local n = #model.by_category[c.id]
+            if n > 0 then
+                model.summary[#model.summary + 1] =
+                    { id = c.id, name = c.name, tile = c.tile, count = n }
+            end
+        end
+    end
+    return model
+end
+
+return M
