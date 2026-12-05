@@ -20,11 +20,13 @@ local FADE = 0.5            -- fondu entre elements du repos (s)
 local IDLE_WAIT_MAX = 3     -- attente max d'une image du repos pas prete (s)
 local BANNER_PERIOD = 6     -- changement de message du bandeau (s)
 local ARROW_W = 130
-local GRID_BOX = {ARROW_W, 115, 1920 - ARROW_W, 965}
-local ZOOM_IMG = {ARROW_W, 100, 1390, 980}
-local ZOOM_NEXT = {1390, 100, 1520, 980}
+local TOP = Z.content[2]    -- bas de la barre du haut (70)
+-- grille du sommaire : 850 px de haut centres sous la barre (tuiles 260x197)
+local GRID_BOX = {ARROW_W, 100, 1920 - ARROW_W, 950}
+local ZOOM_IMG = {ARROW_W, TOP, 1390, 980}
+local ZOOM_NEXT = {1390, TOP, 1520, 980}
 local ZOOM_PANEL_X1, ZOOM_PANEL_X2 = 1535, 1905
-local SEL_BOX = {40, 115, 1880, 880}
+local SEL_BOX = {40, TOP + 15, 1880, 880}
 local SEL_BAR = {40, 890, 1880, 970}
 
 local screen = ui.VirtualScreen(1920, 1080)
@@ -219,24 +221,30 @@ end
 
 ---------------------------------------------------------------- en-tete, fleches
 
+local function header_title()
+    local t = config.header_title
+    if type(t) ~= "string" or t == "" then return "Nos offres d'occasion" end
+    return t
+end
+
 local function draw_header(title, page_text, back)
     ui.rect(Z.header, C.white)
     -- fin filet sous la barre blanche pour la detacher du contenu
     ui.rect({0, Z.header[4] - 2, 1920, Z.header[4]}, C.tile)
     if back then
-        local r = {15, 12, 345, 88}
-        ui.button(r, "Sommaire", 40, C.button)
-        add_region({0, 0, 360, 100}, "home")
+        local r = {12, 8, 300, 62}
+        ui.button(r, "Sommaire", 32, C.button)
+        add_region({0, 0, 315, TOP}, "home")
     end
-    ui.text_center({370, 0, 1250, 100}, title or "", 52, C.text)
+    ui.text_center({330, 0, 1290, TOP}, title or "", 42, C.text)
     if page_text then
-        local size = 36
+        local size = 30
         local w = ui.font:width(page_text, size)
-        ui.text(1480 - w, 50 - size / 2, page_text, size, C.grey)
+        ui.text(1515 - w, TOP / 2 - size / 2, page_text, size, C.grey)
     end
-    local sel = {1500, 12, 1905, 88}
-    ui.button(sel, "Ma sélection (" .. a.selection:count() .. ")", 40, C.accent)
-    add_region({1490, 0, 1920, 100}, "show_selection")
+    local sel = {1540, 8, 1908, 62}
+    ui.button(sel, "Ma sélection (" .. a.selection:count() .. ")", 32, C.accent)
+    add_region({1530, 0, 1920, TOP}, "show_selection")
 end
 
 local function draw_arrow(r, dir, action)
@@ -247,10 +255,10 @@ end
 
 local function draw_side_arrows(page, pages, prev_action, next_action)
     if page > 1 then
-        draw_arrow({0, 100, ARROW_W, 980}, "left", prev_action)
+        draw_arrow({0, TOP, ARROW_W, 980}, "left", prev_action)
     end
     if page < pages then
-        draw_arrow({1920 - ARROW_W, 100, 1920, 980}, "right", next_action)
+        draw_arrow({1920 - ARROW_W, TOP, 1920, 980}, "right", next_action)
     end
 end
 
@@ -300,7 +308,7 @@ local function draw_summary()
     draw_side_arrows(s.summary_page, pages, "summary_prev", "summary_next")
     local page_text
     if pages > 1 then page_text = "Page " .. s.summary_page .. " / " .. pages end
-    draw_header("Nos offres d'occasion", page_text, false)
+    draw_header(header_title(), page_text, false)
 end
 
 local function draw_grid()
@@ -344,7 +352,7 @@ local function draw_zoom()
     end
 
     if index and index > 1 then
-        draw_arrow({0, 100, ARROW_W, 980}, "left", "prev_offer")
+        draw_arrow({0, TOP, ARROW_W, 980}, "left", "prev_offer")
     end
     if index and index < #list then
         draw_arrow(ZOOM_NEXT, "right", "next_offer")
@@ -386,7 +394,7 @@ local function draw_info()
     end
     local o = index and list[index]
     if o then
-        local box = {ARROW_W, 100, 1920 - ARROW_W, 980}
+        local box = {ARROW_W, TOP, 1920 - ARROW_W, 980}
         ui.image(images, asset_name(o.asset), box, 1, nil, 1920, 980)
     end
     draw_side_arrows(index or 1, #list, "prev_offer", "next_offer")

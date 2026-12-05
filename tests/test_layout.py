@@ -114,3 +114,9 @@ def test_cover_square_in_wide_box_crops_top_bottom(lua):
 def test_cover_same_ratio_keeps_whole_image(lua):
     m = mod(lua)
     assert tuple(m.cover(1440, 1080, lua_table(lua, [0, 0, 400, 300]))) == (0, 0, 1, 1)
+
+
+def test_header_is_70px_and_content_follows(lua):
+    m = mod(lua)
+    assert py(m.ZONES.header) == [0, 0, 1920, 70]
+    assert py(m.ZONES.content) == [0, 70, 1920, 980]

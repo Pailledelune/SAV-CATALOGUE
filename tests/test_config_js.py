@@ -84,3 +84,8 @@ def test_new_category_settings_saved(editor):
     commit(editor, "set_config", {"key": "new_category_name", "val": "Arrivages"})
     cfg = saved(editor)
     assert cfg["new_category"] is False and cfg["new_category_name"] == "Arrivages"
+
+
+def test_header_title_saved(editor):
+    commit(editor, "set_config", {"key": "header_title", "val": "Occasions SAV"})
+    assert saved(editor)["header_title"] == "Occasions SAV"

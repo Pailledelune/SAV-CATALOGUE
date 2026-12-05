@@ -247,6 +247,13 @@
             "default": true
         },
         {
+            "title": "Texte de la barre du haut (sommaire)",
+            "ui_width": 8,
+            "name": "header_title",
+            "type": "string",
+            "default": "Nos offres d'occasion"
+        },
+        {
             "title": "Nom de la catégorie des nouveautés",
             "ui_width": 4,
             "name": "new_category_name",
