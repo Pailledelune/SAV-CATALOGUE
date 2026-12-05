@@ -5,7 +5,7 @@ local selection = require("selection")
 local M = {}
 M.__index = M
 
-local SUMMARY_PER_PAGE = 12
+local SUMMARY_PER_PAGE = layout.SUMMARY_PER_PAGE
 
 function M.new(opts)
     opts = opts or {}

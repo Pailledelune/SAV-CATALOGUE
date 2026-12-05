@@ -14,7 +14,8 @@ local ui = require "ui"
 local C = ui.C
 local Z = layout.ZONES
 
-local SUMMARY_PER_PAGE = 12
+local SUMMARY_PER_PAGE = layout.SUMMARY_PER_PAGE
+local TILE_STRIP_H = 44     -- bande du nom en bas des tuiles du sommaire
 local FADE = 0.5            -- fondu entre elements du repos (s)
 local IDLE_WAIT_MAX = 3     -- attente max d'une image du repos pas prete (s)
 local BANNER_PERIOD = 6     -- changement de message du bandeau (s)
@@ -265,7 +266,7 @@ local function draw_offer_tile(o, r)
 end
 
 local function draw_category_tile(cat, r, index)
-    local strip = {r[1], r[4] - 70, r[3], r[4]}
+    local strip = {r[1], r[4] - TILE_STRIP_H, r[3], r[4]}
     if has_image(cat.tile) then
         ui.rect(r, C.dark)
         ui.image(images, thumb_file(cat.tile), r, 1, nil, r[3] - r[1], r[4] - r[2], true)
@@ -273,10 +274,10 @@ local function draw_category_tile(cat, r, index)
         local colors = ui.TILE_COLORS
         -- tuile automatique des nouveautes : couleur du badge « Nouveau »
         ui.rect(r, cat.auto and C.new or colors[(index - 1) % #colors + 1])
-        ui.text_center({r[1], r[2], r[3], strip[2]}, cat.name or "", 64, C.white)
+        ui.text_center({r[1], r[2], r[3], strip[2]}, cat.name or "", 40, C.white)
     end
     ui.rect(strip, C.dark, 0.8)
-    ui.text_center(strip, (cat.name or "") .. " · " .. count_label(cat.count, cat.kind), 36, C.white)
+    ui.text_center(strip, (cat.name or "") .. " · " .. count_label(cat.count, cat.kind), 24, C.white)
 end
 
 ---------------------------------------------------------------- ecrans

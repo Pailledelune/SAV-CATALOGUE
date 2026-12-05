@@ -49,11 +49,36 @@ def test_page_slice_last(lua):
     assert len(list(m.page_slice(items, 6, 3).keys())) == 0
 
 
-def test_summary_grid_13(lua):
+GRID_BOX = [130, 115, 1790, 965]
+
+
+def test_summary_grid_24_per_page_fixed_size(lua):
     m = mod(lua)
-    rects = py(m.summary_grid(13, lua_table(lua, [0, 100, 1920, 980])))
-    assert len(rects) == 12
+    assert m.SUMMARY_PER_PAGE == 24
+    rects = py(m.summary_grid(30, lua_table(lua, GRID_BOX)))
+    assert len(rects) == 24
+    # 6 colonnes x 4 rangees, la grille pleine occupe toute la largeur
+    assert rects[0][0] == 130 and rects[5][2] == 1790
+    assert rects[0][1] == 116 and rects[23][3] == 964
     assert len(list(m.summary_grid(0, lua_table(lua, [0, 0, 100, 100])).keys())) == 0
+
+
+def test_summary_tile_size_does_not_depend_on_count(lua):
+    m = mod(lua)
+    for n in (1, 5, 9, 16, 20, 24):
+        for x1, y1, x2, y2 in py(m.summary_grid(n, lua_table(lua, GRID_BOX))):
+            assert (x2 - x1, y2 - y1) == (260, 197), n
+
+
+def test_summary_partial_grid_is_centered(lua):
+    m = mod(lua)
+    rects = py(m.summary_grid(9, lua_table(lua, GRID_BOX)))
+    # 2 rangees centrees verticalement ; la derniere (3 tuiles) centree
+    top, bottom = rects[0][1], rects[-1][3]
+    assert abs((top - 115) - (965 - bottom)) <= 1
+    left, right = rects[6][0], rects[8][2]
+    assert abs((left - 130) - (1790 - right)) <= 1
+    assert rects[0][0] == 130 and rects[5][2] == 1790
 
 
 def test_hit_topmost(lua):

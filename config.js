@@ -374,7 +374,7 @@ Vue.component('categories-tab', {
         <div class='error' v-if='prefix_error(c)'>{{prefix_error(c)}}</div>
         <div class='row' style='margin-top: 8px'>
           <div class='col-xs-5'>
-            <label>Image de tuile</label>
+            <label>Image de tuile <small class='text-muted'>(520×394)</small></label>
             <asset-select :value='c.tile' title='Choisir…' @input='update(c, "tile", $event)'/>
           </div>
           <div class='col-xs-7'>

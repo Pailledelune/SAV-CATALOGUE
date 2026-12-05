@@ -14,3 +14,5 @@ def test_templates_sizes(tmp_path):
     info = Image.open(str(tmp_path / "info-1920x980.png"))
     assert offre.size == (1440, 1080)
     assert info.size == (1920, 980)
+    tuile = Image.open(str(tmp_path / "tuile-520x394.png"))
+    assert tuile.size == (520, 394)

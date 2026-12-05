@@ -98,14 +98,28 @@ def make_info(path):
     img.save(path)
 
 
+def make_tile(path):
+    # tuile du sommaire 260x197 affichee, gabarit au double pour la nettete ;
+    # les 88 px du bas (44 a l'ecran) sont couverts par la bande du nom.
+    w, h = 520, 394
+    img = Image.new("RGB", (w, h), (255, 255, 255))
+    draw = ImageDraw.Draw(img)
+    _zone(draw, (0, 0, w - 1, h - 89), "Visuel de la catégorie\n(sujet centré)", 30)
+    _zone(draw, (0, h - 88, w - 1, h - 1),
+          "Réservé au nom (ajouté par la borne)", 20, hatched=True)
+    img.save(path)
+
+
 def make_templates(output_dir):
     if not os.path.isdir(output_dir):
         os.makedirs(output_dir)
     offer = os.path.join(output_dir, "offre-1440x1080.png")
     info = os.path.join(output_dir, "info-1920x980.png")
     make_offer(offer)
+    tile = os.path.join(output_dir, "tuile-520x394.png")
     make_info(info)
-    return offer, info
+    make_tile(tile)
+    return offer, info, tile
 
 
 if __name__ == "__main__":

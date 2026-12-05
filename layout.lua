@@ -9,8 +9,9 @@ M.ZONES = {
 }
 
 local DEFAULT_GAP = 20
-local MAX_TILES = 12
-local SUMMARY_COLS = 4
+local SUMMARY_COLS = 6
+local SUMMARY_ROWS = 4
+M.SUMMARY_PER_PAGE = SUMMARY_COLS * SUMMARY_ROWS
 
 -- Rectangle de ratio img_w:img_h le plus grand possible, centre dans box.
 function M.fit(img_w, img_h, box)
@@ -75,20 +76,25 @@ function M.page_slice(items, per_page, page)
     return out
 end
 
--- Tuiles d'UNE page (max 12), 4 colonnes max, remplissant box.
+-- Tuiles d'UNE page : grille fixe 6 x 4 (24 max). La taille d'une tuile ne
+-- depend pas du nombre de categories (un seul gabarit d'image) ; les
+-- rangees utilisees sont centrees verticalement, la derniere horizontalement.
 function M.summary_grid(n_tiles, box, gap)
     gap = gap or DEFAULT_GAP
-    local n = math.min(n_tiles, MAX_TILES)
+    local n = math.min(n_tiles, M.SUMMARY_PER_PAGE)
     local rects = {}
     if n <= 0 then return rects end
-    local cols = math.min(n, SUMMARY_COLS)
-    local rows = math.ceil(n / SUMMARY_COLS)
     local bw, bh = box[3] - box[1], box[4] - box[2]
-    local w = (bw - (cols - 1) * gap) / cols
-    local h = (bh - (rows - 1) * gap) / rows
+    local w = math.floor((bw - (SUMMARY_COLS - 1) * gap) / SUMMARY_COLS)
+    local h = math.floor((bh - (SUMMARY_ROWS - 1) * gap) / SUMMARY_ROWS)
+    local rows = math.ceil(n / SUMMARY_COLS)
+    local y0 = box[2] + math.floor((bh - (rows * h + (rows - 1) * gap)) / 2)
     for i = 0, n - 1 do
-        local x1 = box[1] + (i % SUMMARY_COLS) * (w + gap)
-        local y1 = box[2] + math.floor(i / SUMMARY_COLS) * (h + gap)
+        local row = math.floor(i / SUMMARY_COLS)
+        local in_row = math.min(SUMMARY_COLS, n - row * SUMMARY_COLS)
+        local x0 = box[1] + math.floor((bw - (in_row * w + (in_row - 1) * gap)) / 2)
+        local x1 = x0 + (i % SUMMARY_COLS) * (w + gap)
+        local y1 = y0 + row * (h + gap)
         rects[#rects + 1] = {x1, y1, x1 + w, y1 + h}
     end
     return rects
