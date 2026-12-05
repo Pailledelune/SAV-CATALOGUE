@@ -1,6 +1,7 @@
 #!/usr/bin/python
+from __future__ import print_function
 import sys; sys.path.insert(0, '.pylib')
-import time, os, threading, traceback, socket
+import time, os, json, threading, traceback
 from select import select
 from evdev import ecodes, InputDevice, list_devices
 from evdev.events import KeyEvent
@@ -12,16 +13,60 @@ config.restart_on_update()
 lua = node.rpc()
 
 def log(msg, name='touch service'):
-    print >>sys.stderr, "[{}] {}".format(name, msg)
+    print("[{}] {}".format(name, msg), file=sys.stderr)
 
-event_socket = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
-event_socket.setsockopt(socket.SOL_SOCKET, socket.SO_BROADCAST, 1)
+def load_config():
+    with open('config.json') as f:
+        return json.load(f)
 
-@lua.call
-def trigger(event):
-    if config.trigger_target and event:
-        log("sending %s:4444/%s" % (config.trigger_target, event))
-        event_socket.sendto(event, (config.trigger_target, 4444))
+def asset_name(res):
+    if isinstance(res, dict):
+        return res.get('asset_name') or ''
+    return ''
+
+def collect_assets(cfg):
+    names = []
+    for key, field in (('offers', 'asset'), ('categories', 'tile')):
+        for item in cfg.get(key) or []:
+            name = asset_name(item.get(field)) if isinstance(item, dict) else ''
+            if name and name.lower().endswith(('.jpg', '.jpeg', '.png')) and name not in names:
+                names.append(name)
+    return names
+
+def clock_loop():
+    import sav_clock
+    try:
+        hours = load_config().get('opening_hours')
+    except Exception:
+        hours = None
+    last_cfg = 0
+    while 1:
+        now = time.time()
+        if now - last_cfg >= 30:
+            last_cfg = now
+            try:
+                hours = load_config().get('opening_hours')
+            except Exception as e:
+                log("config illisible: %s" % (e,))
+        node.send_json("/clock", sav_clock.compute(now, config.metadata_timezone, hours))
+        time.sleep(10)
+
+def thumbs_loop():
+    try:
+        import PIL
+        import thumbs
+    except ImportError as e:
+        log("Pillow indisponible, images pleines: %s" % (e,))
+        node.write_json("thumbs.json", {})
+        while 1:
+            time.sleep(3600)
+    while 1:
+        try:
+            mapping = thumbs.sync(os.getcwd(), collect_assets(load_config()))
+            node.write_json("thumbs.json", mapping)
+        except Exception as e:
+            log("vignettes: %s" % (e,))
+        time.sleep(30)
 
 class TouchPeers(PeerGroup):
     def on_peer_message(self, msg, peer_info):
@@ -115,7 +160,7 @@ class GPIOMonitor(object):
             for link in page['links']:
                 if link['type'] == 'gpio':
                     self._pins.add(link['options']['pin'])
-        print >>sys.stderr, "gpios active: %s" % (self._pins,)
+        print("gpios active: %s" % (self._pins,), file=sys.stderr)
         for pin in self._pins:
             ibdevice.gpio.monitor(pin)
 
@@ -145,6 +190,8 @@ if __name__ == "__main__":
 
     run_in_thread(touch_monitor.run)
     run_in_thread(gpio_monitor.run)
+    run_in_thread(clock_loop)
+    run_in_thread(thumbs_loop)
 
     while 1:
         time.sleep(120)
