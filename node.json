@@ -278,6 +278,23 @@
             "default": "parts"
         },
         {
+            "title": "Fond du bandeau",
+            "ui_width": 4,
+            "name": "banner_background",
+            "type": "select",
+            "options": [
+                [
+                    "transparent",
+                    "Transparent (couche alpha sur fond blanc)"
+                ],
+                [
+                    "dark",
+                    "Sombre"
+                ]
+            ],
+            "default": "transparent"
+        },
+        {
             "title": "Logo du bandeau",
             "ui_width": 4,
             "name": "banner_logo",

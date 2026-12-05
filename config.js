@@ -469,6 +469,14 @@ Vue.component('banner-tab', {
           <option value='image'>Image unique 1920×100</option>
         </select>
       </div>
+      <div class='form-group'>
+        <label>Fond du bandeau</label>
+        <select class='form-control' :value='config.banner_background || "transparent"'
+          @change='set("banner_background", $event.target.value)'>
+          <option value='transparent'>Transparent : l'image PNG garde sa transparence, sur fond blanc, texte sombre</option>
+          <option value='dark'>Sombre : bande foncée, texte blanc</option>
+        </select>
+      </div>
       <template v-if='config.banner_mode == "image"'>
         <div class='form-group'>
           <label>Image du bandeau (1920×100)</label>

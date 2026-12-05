@@ -128,9 +128,9 @@ end
 local function draw_slide(item, alpha)
     local box = Z.idle
     if item.kind == "welcome" then
-        ui.text_center({0, 300, 1920, 450}, "Nos offres d'occasion", 110, C.white, alpha)
+        ui.text_center({0, 300, 1920, 450}, "Nos offres d'occasion", 110, C.text, alpha)
         if config.banner_name and config.banner_name ~= "" then
-            ui.text_center({0, 470, 1920, 560}, config.banner_name, 60, C.white, alpha)
+            ui.text_center({0, 470, 1920, 560}, config.banner_name, 60, C.grey, alpha)
         end
         return
     end
@@ -169,7 +169,6 @@ local function draw_idle(now)
     local nf = slide_file(slide.nxt)
     if nf then images.get(nf) end
 
-    ui.rect(Z.idle, C.black)
     local p = math.min(1, math.max(0, (now - slide.fade_start) / FADE))
     if slide.prev and p < 1 then
         draw_slide(slide.prev, 1 - p)
@@ -394,7 +393,10 @@ local IDLE_HINT = "Touchez l'écran pour découvrir nos offres"
 -- Au repos, l'invitation a toucher remplace les messages qui alternent.
 local function draw_banner(now, idle_screen)
     local b = Z.banner
-    ui.rect(b, C.dark)
+    -- "transparent" : pas de fond, l'image PNG garde sa couche alpha sur le blanc
+    local dark = config.banner_background == "dark"
+    local fg = dark and C.white or C.text
+    if dark then ui.rect(b, C.dark) end
     if config.banner_mode == "image" and has_image(config.banner_image) then
         ui.image(images, asset_name(config.banner_image), b, 1, nil, b[3] - b[1], b[4] - b[2])
         return
@@ -410,7 +412,7 @@ local function draw_banner(now, idle_screen)
     end
     local name = config.banner_name or ""
     if name ~= "" then
-        ui.text(x, b[2] + 30, name, 40, C.white)
+        ui.text(x, b[2] + 30, name, 40, fg)
         x = x + ui.font:width(name, 40) + 40
     end
     local right = 1900
@@ -418,7 +420,7 @@ local function draw_banner(now, idle_screen)
         local size = 52
         local w = ui.font:width(clock.hhmm, size)
         right = 1900 - w
-        ui.text(right, b[2] + 50 - size / 2, clock.hhmm, size, C.white)
+        ui.text(right, b[2] + 50 - size / 2, clock.hhmm, size, fg)
         right = right - 30
     end
     local msgs = {}
@@ -428,7 +430,7 @@ local function draw_banner(now, idle_screen)
     if idle_screen then msgs = {IDLE_HINT} end
     if #msgs > 0 and right > x then
         local msg = msgs[math.floor(now / BANNER_PERIOD) % #msgs + 1]
-        ui.text_center({x, b[2], right, b[4]}, msg, 40, C.white)
+        ui.text_center({x, b[2], right, b[4]}, msg, 40, fg)
     end
 end
 
@@ -548,9 +550,9 @@ end)
 
 function node.render()
     local now = sys.now()
-    gl.clear(0, 0, 0, 1)
     regions, actions = {}, {}
     if clock.night then
+        gl.clear(0, 0, 0, 1)
         -- ecran noir ; la borne repart du repos le lendemain
         if a.state.screen ~= "idle" then a:to_idle() end
         if last_screen ~= "night" then images.flush() end
@@ -558,6 +560,8 @@ function node.render()
         slide.cur = nil
         return
     end
+    -- fond blanc uniforme (y compris derriere le bandeau transparent)
+    gl.clear(1, 1, 1, 1)
     screen.setup()
     a:tick(now)
     local scr = a.state.screen
@@ -567,7 +571,6 @@ function node.render()
     if scr == "idle" then
         draw_idle(now)
     else
-        ui.rect(Z.content, C.light)
         if scr == "summary" then
             draw_summary()
         elseif scr == "grid" then

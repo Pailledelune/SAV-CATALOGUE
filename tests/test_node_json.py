@@ -55,3 +55,9 @@ def test_new_category_options():
     opts = {o["name"]: o for o in load("node.json")["options"]}
     assert opts["new_category"]["type"] == "boolean" and opts["new_category"]["default"] is True
     assert opts["new_category_name"]["default"] == "NOUVEAUTÉS"
+
+
+def test_banner_background_option():
+    opts = {o["name"]: o for o in load("node.json")["options"]}
+    assert opts["banner_background"]["default"] == "transparent"
+    assert [v for v, _ in opts["banner_background"]["options"]] == ["transparent", "dark"]

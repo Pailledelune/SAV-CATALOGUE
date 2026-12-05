@@ -47,6 +47,8 @@ Garder la marge de 40 px autour du contenu, puis exporter en PNG ou JPEG à la t
 
 Le bandeau affiche le **logo**, le **nom** de l'enseigne et des **messages** courts qui alternent (heure à droite). On peut aussi le remplacer entièrement par **une seule image 1920×100**.
 
+Le fond de l'écran est **blanc uniforme**. Par défaut le bandeau est **transparent** : une image PNG avec couche alpha (logo détouré, par exemple) s'affiche directement sur le blanc, et les textes du bandeau sont sombres. Onglet *Bandeau*, « Fond du bandeau » : choisir « Sombre » pour revenir à une bande foncée avec texte blanc.
+
 ### Horaires (mode nuit)
 
 Les horaires d'ouverture se règlent par jour de la semaine. En dehors de ces plages, la borne passe en **mode nuit** : écran noir.
