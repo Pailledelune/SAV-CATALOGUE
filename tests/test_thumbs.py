@@ -60,3 +60,57 @@ def test_thumbs_not_regenerated(tmp_path):
     before = os.path.getmtime(str(t))
     thumbs.sync(str(tmp_path), ["a.jpg"])
     assert os.path.getmtime(str(t)) == before
+
+
+def test_thumbs_resample_filter_available():
+    from PIL import Image as I
+    assert thumbs._resample_filter() in (getattr(I, "LANCZOS", None), getattr(I, "ANTIALIAS", None))
+    assert thumbs._resample_filter() is not None
+
+
+def test_thumbs_progress_callback(tmp_path):
+    make(tmp_path, "a.jpg", (800, 600))
+    make(tmp_path, "b.jpg", (800, 600))
+    make(tmp_path, "c.jpg", (800, 600))
+    thumbs.sync(str(tmp_path), ["a.jpg"])  # a : vignette deja a jour
+    calls = []
+    m = thumbs.sync(str(tmp_path), ["a.jpg", "b.jpg", "c.jpg"], lambda mp: calls.append(dict(mp)))
+    assert m == {"a.jpg": "thumb-a.jpg", "b.jpg": "thumb-b.jpg", "c.jpg": "thumb-c.jpg"}
+    # vignettes existantes publiees d'abord, puis apres chaque nouvelle vignette
+    assert calls == [
+        {"a.jpg": "thumb-a.jpg"},
+        {"a.jpg": "thumb-a.jpg", "b.jpg": "thumb-b.jpg"},
+        {"a.jpg": "thumb-a.jpg", "b.jpg": "thumb-b.jpg", "c.jpg": "thumb-c.jpg"},
+    ]
+
+
+def test_thumbs_no_callback_when_up_to_date(tmp_path):
+    make(tmp_path, "a.jpg", (800, 600))
+    thumbs.sync(str(tmp_path), ["a.jpg"])
+    calls = []
+    thumbs.sync(str(tmp_path), ["a.jpg"], calls.append)
+    assert calls == []
+
+
+def test_thumbs_non_ascii_name_logged(tmp_path, capsys):
+    name = u"t\u00e9l\u00e9.jpg"
+    (tmp_path / name).write_text("pas une image")
+    m = thumbs.sync(str(tmp_path), [name, "absent.jpg"])
+    assert m == {}
+    assert "ignore" in capsys.readouterr().err
+
+
+def test_collect_assets_skips_info_offers():
+    cfg = {
+        "categories": [
+            {"id": "tv", "kind": "offers", "tile": {"asset_name": "tile.png"}},
+            {"id": "inf", "kind": "info", "tile": {"asset_name": "fallback.jpg"}},
+        ],
+        "offers": [
+            {"category": "tv", "asset": {"asset_name": "a.jpg"}},
+            {"category": "inf", "asset": {"asset_name": "info.png"}},
+            {"category": "tv", "asset": {"asset_name": "a.jpg"}},
+            {"category": "tv", "asset": {"asset_name": "video.mp4"}},
+        ],
+    }
+    assert thumbs.collect_assets(cfg) == ["a.jpg", "tile.png", "fallback.jpg"]

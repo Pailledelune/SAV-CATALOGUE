@@ -10,28 +10,12 @@ from hosted.p2p import PeerGroup
 
 config.restart_on_update()
 
-lua = node.rpc()
-
 def log(msg, name='touch service'):
     print("[{}] {}".format(name, msg), file=sys.stderr)
 
 def load_config():
     with open('config.json') as f:
         return json.load(f)
-
-def asset_name(res):
-    if isinstance(res, dict):
-        return res.get('asset_name') or ''
-    return ''
-
-def collect_assets(cfg):
-    names = []
-    for key, field in (('offers', 'asset'), ('categories', 'tile')):
-        for item in cfg.get(key) or []:
-            name = asset_name(item.get(field)) if isinstance(item, dict) else ''
-            if name and name.lower().endswith(('.jpg', '.jpeg', '.png')) and name not in names:
-                names.append(name)
-    return names
 
 def clock_loop():
     import sav_clock
@@ -62,7 +46,9 @@ def thumbs_loop():
             time.sleep(3600)
     while 1:
         try:
-            mapping = thumbs.sync(os.getcwd(), collect_assets(load_config()))
+            mapping = thumbs.sync(
+                os.getcwd(), thumbs.collect_assets(load_config()),
+                lambda partial: node.write_json("thumbs.json", partial))
             node.write_json("thumbs.json", mapping)
         except Exception as e:
             log("vignettes: %s" % (e,))
