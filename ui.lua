@@ -24,7 +24,31 @@ M.TILE_COLORS = {
     {0.50, 0.22, 0.58}, {0.70, 0.15, 0.20}, {0.10, 0.45, 0.50},
 }
 
-M.font = resource.load_font "default-font.ttf"
+-- Police : option "font" du node.json (defaut "default-font.ttf", fournie
+-- par le tableau de bord). Chargement protege : sans police lisible, le texte
+-- n'est pas dessine mais le rendu continue.
+local DEFAULT_FONT = "default-font.ttf"
+local NO_FONT = {
+    width = function() return 0 end,
+    write = function() return 0 end,
+}
+local font_name
+
+M.font = NO_FONT
+
+function M.set_font(name)
+    if type(name) ~= "string" or name == "" then name = DEFAULT_FONT end
+    if name == font_name then return end
+    local ok, font = pcall(resource.load_font, name)
+    if ok and font then
+        M.font, font_name = font, name
+    else
+        print("police illisible", name, font)
+        if name ~= DEFAULT_FONT then M.set_font(DEFAULT_FONT) end
+    end
+end
+
+M.set_font(DEFAULT_FONT)
 
 -- Ecran virtuel 1920x1080 mis a l'echelle (sans deformation, bandes noires)
 -- sur la resolution native. Rotation fixee a 0.
@@ -163,6 +187,21 @@ function M.tag(x, y, text, size, bg, fg, align, alpha)
     M.rect(r, bg, (alpha or 1) * 0.9)
     M.text(x1 + pad, y + pad, text, size, fg, alpha)
     return r
+end
+
+-- Fleche pleine (triangle) centree dans r, pointant vers dir ("left" ou
+-- "right"), dessinee en bandes verticales : ne depend d'aucun glyphe.
+function M.arrow(r, dir, c, alpha)
+    local w, h = 56, 112
+    local cx, cy = (r[1] + r[3]) / 2, (r[2] + r[4]) / 2
+    local x0 = cx - w / 2
+    local n = 28
+    local sw = w / n
+    for i = 0, n - 1 do
+        local k = dir == "left" and (i + 1) / n or (n - i) / n
+        local hh = h / 2 * k
+        M.rect({x0 + i * sw, cy - hh, x0 + (i + 1) * sw, cy + hh}, c, alpha)
+    end
 end
 
 function M.button(r, label, size, bg, fg)

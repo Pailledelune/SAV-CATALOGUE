@@ -34,7 +34,10 @@ screen.update()
 -- ~5 s (300 trames) est liberee quel que soit le nombre.
 local images = ui.ImageCache(12, 300)
 
-pcall(function() math.randomseed(os.time()) end)
+-- os peut etre absent du bac a sable : graine tiree de sys.now() a defaut
+if not pcall(function() math.randomseed(os.time()) end) then
+    math.randomseed(math.floor(sys.now() * 1000))
+end
 
 local config = {}
 local have_config = false
@@ -174,9 +177,7 @@ local function draw_idle(now)
         slide.prev = nil
     end
     draw_slide(slide.cur, p)
-
-    ui.rect({0, 890, 1920, 980}, C.dark, 0.8)
-    ui.text_center({0, 890, 1920, 980}, "Touchez l'écran pour découvrir nos offres", 50, C.white)
+    -- l'invitation a toucher est dans le bandeau (draw_banner)
 end
 
 ---------------------------------------------------------------- modele
@@ -208,7 +209,7 @@ local function draw_header(title, page_text, back)
     ui.rect(Z.header, C.dark)
     if back then
         local r = {15, 12, 345, 88}
-        ui.button(r, "◀ Sommaire", 40, C.button)
+        ui.button(r, "Sommaire", 40, C.button)
         add_region({0, 0, 360, 100}, "home")
     end
     ui.text_center({370, 0, 1250, 100}, title or "", 52, C.white)
@@ -222,18 +223,18 @@ local function draw_header(title, page_text, back)
     add_region({1490, 0, 1920, 100}, "show_selection")
 end
 
-local function draw_arrow(r, glyph, action)
+local function draw_arrow(r, dir, action)
     ui.rect(r, C.dark, 0.12)
-    ui.text_center(r, glyph, 90, C.text)
+    ui.arrow(r, dir, C.text)
     add_region(r, action)
 end
 
 local function draw_side_arrows(page, pages, prev_action, next_action)
     if page > 1 then
-        draw_arrow({0, 100, ARROW_W, 980}, "◀", prev_action)
+        draw_arrow({0, 100, ARROW_W, 980}, "left", prev_action)
     end
     if page < pages then
-        draw_arrow({1920 - ARROW_W, 100, 1920, 980}, "▶", next_action)
+        draw_arrow({1920 - ARROW_W, 100, 1920, 980}, "right", next_action)
     end
 end
 
@@ -326,10 +327,10 @@ local function draw_zoom()
     end
 
     if index and index > 1 then
-        draw_arrow({0, 100, ARROW_W, 980}, "◀", "prev_offer")
+        draw_arrow({0, 100, ARROW_W, 980}, "left", "prev_offer")
     end
     if index and index < #list then
-        draw_arrow(ZOOM_NEXT, "▶", "next_offer")
+        draw_arrow(ZOOM_NEXT, "right", "next_offer")
     end
 
     local x1, x2 = ZOOM_PANEL_X1, ZOOM_PANEL_X2
@@ -346,14 +347,14 @@ local function draw_zoom()
     elseif sel:count() >= sel.max then
         label, bg = "Sélection pleine (" .. sel.max .. ")", C.grey
     else
-        label, bg = "♡ Ajouter à ma sélection", C.accent
+        label, bg = "Ajouter à ma sélection", C.accent
     end
     local toggle = {x1, 430, x2, 550}
     ui.button(toggle, label, 36, bg)
     add_region(toggle, "toggle_selection", o.id)
 
     local close = {x1, 830, x2, 950}
-    ui.button(close, "✕ Fermer", 40, C.button)
+    ui.button(close, "Fermer", 40, C.button)
     add_region(close, "close_offer")
 end
 
@@ -387,7 +388,10 @@ end
 
 ---------------------------------------------------------------- bandeau
 
-local function draw_banner(now)
+local IDLE_HINT = "Touchez l'écran pour découvrir nos offres"
+
+-- Au repos, l'invitation a toucher remplace les messages qui alternent.
+local function draw_banner(now, idle_screen)
     local b = Z.banner
     ui.rect(b, C.dark)
     if config.banner_mode == "image" and has_image(config.banner_image) then
@@ -420,6 +424,7 @@ local function draw_banner(now)
     for _, m in ipairs(config.banner_messages or {}) do
         if type(m) == "table" and m.text and m.text ~= "" then msgs[#msgs + 1] = m.text end
     end
+    if idle_screen then msgs = {IDLE_HINT} end
     if #msgs > 0 and right > x then
         local msg = msgs[math.floor(now / BANNER_PERIOD) % #msgs + 1]
         ui.text_center({x, b[2], right, b[4]}, msg, 40, C.white)
@@ -506,6 +511,7 @@ end)
 util.json_watch("config.json", function(c)
     config = c
     have_config = true
+    ui.set_font(asset_name(c.font))
     cat_names = {}
     for _, cat in ipairs(c.categories or {}) do cat_names[cat.id] = cat.name end
     ensure_app()
@@ -546,6 +552,6 @@ function node.render()
             draw_selection()
         end
     end
-    draw_banner(now)
+    draw_banner(now, scr == "idle")
     images.end_frame()
 end
