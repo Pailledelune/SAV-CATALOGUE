@@ -1,0 +1,15 @@
+{
+    "name": "Package SAV",
+    "author": "Gaetan",
+    "desc": "Lecteur interactif tactile image/vidéo (basé sur le Touch Player d'info-beamer)",
+    "version": "2026-12-05",
+    "platforms": ["pi/epoch-1", "pi/epoch-2"],
+    "offline": {
+        "support": "yes",
+        "info": "This package doesn't need an internet connection and relies on local content only"
+    },
+    "nesting": {
+        "parents": ["top-level"],
+        "childs": []
+    }
+}
