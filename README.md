@@ -30,7 +30,7 @@ Dans la liste (filtrable par catégorie, avec le code affiché), supprimer l'off
 ### Gérer les catégories
 
 - Une catégorie a un nom, un **préfixe de code** (2 à 4 lettres, unique), une image de tuile facultative, et deux cases : « visible au sommaire » et « dans le défilement au repos ». L'ordre est modifiable.
-- Le **préfixe est verrouillé** dès qu'une première offre a été créée avec lui.
+- Le **préfixe** peut être changé à tout moment : les offres déjà créées **gardent leur code** (ex. `TV001`), les nouvelles prennent le nouveau préfixe. Un préfixe déjà utilisé par une autre catégorie est refusé, et un préfixe qui a déjà servi reprend sa numérotation (jamais de code en double).
 - Une catégorie qui contient des offres **ne peut pas être supprimée** : retirer d'abord ses offres.
 - Une catégorie de type **Informations** contient des pages sans code ni badge, intercalées au repos. Format des pages : **1920×980**. Si la case « visible au sommaire » est cochée, elle a aussi sa tuile au sommaire : un toucher ouvre ses pages en grand, une à une (flèches ou glissement). Elle n'a pas de préfixe, puisque ses pages n'ont pas de code.
 - Le **type** (Offres / Informations) ne peut plus être changé une fois que la catégorie contient des offres ou des pages.

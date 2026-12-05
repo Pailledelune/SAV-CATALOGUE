@@ -27,10 +27,6 @@ function validatePrefix(prefix, categories, counters, categoryId) {
     return null;
 }
 
-function isPrefixLocked(prefix, counters) {
-    return !!(counters && counters[prefix] > 0);
-}
-
 function canDeleteCategory(category, offers) {
     var n = (offers || []).filter(function (o) { return o.category === category.id; }).length;
     if (n > 0) {

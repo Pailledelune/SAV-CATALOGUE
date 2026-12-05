@@ -50,8 +50,6 @@ const store = new Vuex.Store({
     assets: {},
     node_assets: {},
     config: normalize_config({}),
-    // catégories dont le préfixe a déjà servi à attribuer des codes
-    prefix_locks: {},
   },
   getters: {
     all_assets(state) {
@@ -71,24 +69,12 @@ const store = new Vuex.Store({
       }
       return by_id
     },
-    // Préfixe verrouillé : la catégorie a des offres, ou son préfixe avait déjà
-    // attribué des codes au chargement, ou elle a reçu une offre depuis.
-    // Jamais déduit du texte en cours de saisie.
-    prefix_locked(state) {
-      return id => !!state.prefix_locks[id] ||
-        state.config.offers.some(o => o.category == id)
-    },
   },
   mutations: {
     init(state, {assets, node_assets, config}) {
       state.assets = assets || {}
       state.node_assets = node_assets || {}
       state.config = config
-      let locks = {}
-      for (const c of config.categories) {
-        if (c.kind != 'info' && isPrefixLocked(c.prefix, config.code_counters)) locks[c.id] = true
-      }
-      state.prefix_locks = locks
     },
     set_config(state, {key, val}) {
       Vue.set(state.config, key, val)
@@ -102,7 +88,6 @@ const store = new Vuex.Store({
         const r = allocateCode(state.config.code_counters, category.prefix)
         code = r.code
         state.config.code_counters = r.counters
-        Vue.set(state.prefix_locks, category_id, true)
       }
       state.config.offers.push({
         id: id, category: category_id, code: code,
@@ -375,8 +360,8 @@ Vue.component('categories-tab', {
           <div class='col-xs-2'>
             <label>Préfixe</label>
             <input class='form-control' maxlength='4' :value='c.prefix'
-              :disabled='c.kind == "info" || locked(c)'
-              :title='c.kind == "info" ? "Pas de code pour les pages d’informations" : (locked(c) ? "Préfixe verrouillé : des codes ont déjà été attribués" : "")'
+              :disabled='c.kind == "info"'
+              :title='c.kind == "info" ? "Pas de code pour les pages d’informations" : "Les offres existantes gardent leur code ; les nouvelles prennent ce préfixe"'
               @input='update(c, "prefix", $event.target.value.toUpperCase())'>
           </div>
           <div class='col-xs-3 text-right'>
@@ -429,14 +414,11 @@ Vue.component('categories-tab', {
     update(c, key, val) {
       this.$store.commit('update_category', {id: c.id, key: key, val: val})
     },
-    locked(c) {
-      return this.$store.getters.prefix_locked(c.id)
-    },
     has_offers(c) {
       return canDeleteCategory(c, this.$store.state.config.offers) != null
     },
     prefix_error(c) {
-      if (c.kind == 'info' || this.locked(c)) return null
+      if (c.kind == 'info') return null
       const config = this.$store.state.config
       return validatePrefix(c.prefix, config.categories, config.code_counters, c.id)
     },

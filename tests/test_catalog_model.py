@@ -28,11 +28,6 @@ def test_recreated_prefix_continues(js):
     assert js.call("allocateCode", {"TV": 12}, "TV")["code"] == "TV013"
 
 
-def test_prefix_locked(js):
-    assert js.call("isPrefixLocked", "TV", {"TV": 1}) is True
-    assert js.call("isPrefixLocked", "TV", {}) is False
-
-
 def test_delete_category_with_offers_refused(js):
     msg = js.call("canDeleteCategory", {"id": "a"}, [{"category": "a"}, {"category": "a"}])
     assert "2" in msg
