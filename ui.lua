@@ -24,10 +24,10 @@ M.TILE_COLORS = {
     {0.50, 0.22, 0.58}, {0.70, 0.15, 0.20}, {0.10, 0.45, 0.50},
 }
 
--- Police : option "font" du node.json (defaut "default-font.ttf", fournie
--- par le tableau de bord). Chargement protege : sans police lisible, le texte
+-- Police : option "font" du node.json (defaut "DejaVuSans.ttf", incluse
+-- dans le package, licence DejaVuSans-LICENSE.txt). Chargement protege : sans police lisible, le texte
 -- n'est pas dessine mais le rendu continue.
-local DEFAULT_FONT = "default-font.ttf"
+local DEFAULT_FONT = "DejaVuSans.ttf"
 local NO_FONT = {
     width = function() return 0 end,
     write = function() return 0 end,

@@ -22,7 +22,7 @@ def load(name):
 def test_node_json_font_option():
     opts = {o["name"]: o for o in load("node.json")["options"]}
     assert opts["font"]["type"] == "font"
-    assert opts["font"]["default"] == "default-font.ttf"
+    assert opts["font"]["default"] == "DejaVuSans.ttf"
 
 
 def test_node_json_permissions_and_optional():

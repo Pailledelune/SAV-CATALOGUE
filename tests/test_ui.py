@@ -8,7 +8,7 @@ STUB = """
 loaded, draws = {}, {}
 resource = {
     load_font = function(name)
-        if name ~= "default-font.ttf" and name ~= "autre.ttf" then return nil end
+        if name ~= "DejaVuSans.ttf" and name ~= "autre.ttf" then return nil end
         loaded[#loaded + 1] = name
         return {name = name,
                 width = function(self, t, s) return #t * s end,
@@ -29,17 +29,17 @@ def load_ui(lua):
 
 def test_font_default_and_option(lua):
     ui = load_ui(lua)
-    assert ui.font.name == "default-font.ttf"
+    assert ui.font.name == "DejaVuSans.ttf"
     ui.set_font("autre.ttf")
     assert ui.font.name == "autre.ttf"
     ui.set_font(None)
-    assert ui.font.name == "default-font.ttf"
+    assert ui.font.name == "DejaVuSans.ttf"
 
 
 def test_missing_font_falls_back(lua):
     ui = load_ui(lua)
     ui.set_font("absente.ttf")
-    assert ui.font.name == "default-font.ttf"
+    assert ui.font.name == "DejaVuSans.ttf"
 
 
 def test_no_font_at_all_does_not_crash(lua):

@@ -90,3 +90,5 @@ Régénérer les modèles d'affichettes : `python tools/make_templates.py` (écr
 ## Origine et licence
 
 Package dérivé du [Touch Player](https://github.com/info-beamer/package-touch-player) d'info-beamer (licence BSD). Voir le fichier `COPYRIGHT` pour les mentions et la licence.
+
+La police DejaVu Sans (`DejaVuSans.ttf`) est incluse dans le package ; sa licence libre est reproduite dans `DejaVuSans-LICENSE.txt`.
