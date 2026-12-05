@@ -29,7 +29,10 @@ local SEL_BAR = {40, 890, 1880, 970}
 local screen = ui.VirtualScreen(1920, 1080)
 screen.update()
 
-local images = ui.ImageCache(24)
+-- Plafond bas : sans vignettes (pas de Pillow) la grille affiche des images
+-- pleines 1440x1080 (~6 Mo de texture chacune). Une image inutilisee depuis
+-- ~5 s (300 trames) est liberee quel que soit le nombre.
+local images = ui.ImageCache(12, 300)
 
 pcall(function() math.randomseed(os.time()) end)
 
@@ -293,10 +296,11 @@ local function draw_grid()
         draw_offer_tile(o, cells[i])
         add_region(cells[i], "open_offer", o.id)
     end
-    -- precharge des vignettes des pages voisines
+    -- precharge des pages voisines, seulement s'il existe des vignettes
     for _, p in ipairs({s.page - 1, s.page + 1}) do
         for _, o in ipairs(layout.page_slice(list, pp, p)) do
-            images.get(thumb_file(o.asset))
+            local n = asset_name(o.asset)
+            if n and thumbs[n] then images.get(thumbs[n]) end
         end
     end
     draw_side_arrows(s.page, pages, "prev_page", "next_page")
@@ -517,8 +521,9 @@ function node.render()
     if clock.night then
         -- ecran noir ; la borne repart du repos le lendemain
         if a.state.screen ~= "idle" then a:to_idle() end
+        if last_screen ~= "night" then images.flush() end
+        last_screen = "night"
         slide.cur = nil
-        images.end_frame()
         return
     end
     screen.setup()

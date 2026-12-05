@@ -1,6 +1,7 @@
 -- Aides de dessin de la borne : ecran virtuel, cache d'images, texte, boutons.
 -- Ce module utilise l'API info-beamer (gl, resource, sys) : il n'est PAS pur.
 local layout = require "layout"
+local evict = require "evict"
 
 local M = {}
 
@@ -51,9 +52,10 @@ function M.VirtualScreen(virtual_w, virtual_h)
 end
 
 -- Cache LRU d'images (d'apres ImageLRU du Touch Player) : une image demandee
--- pendant une trame est conservee ; au-dela de max_cached, les images non
--- utilisees pendant la derniere trame sont liberees, les plus anciennes d'abord.
-function M.ImageCache(max_cached)
+-- pendant une trame est conservee ; une image inutilisee depuis max_age trames
+-- est liberee, et au-dela de max_cached les images non utilisees pendant la
+-- trame sont liberees, les plus anciennes d'abord (politique : evict.lua).
+function M.ImageCache(max_cached, max_age)
     local RETRY = 10 -- secondes avant de reessayer un fichier en erreur
     local entries, count, frame = {}, 0, 0
 
@@ -103,16 +105,10 @@ function M.ImageCache(max_cached)
     end
 
     local function end_frame()
-        if count > max_cached then
-            local old = {}
-            for file, e in pairs(entries) do
-                if e.used < frame then old[#old + 1] = file end
-            end
-            table.sort(old, function(x, y) return entries[x].used < entries[y].used end)
-            for _, file in ipairs(old) do
-                if count <= max_cached then break end
-                dispose(file)
-            end
+        local used = {}
+        for file, e in pairs(entries) do used[file] = e.used end
+        for _, file in ipairs(evict.select(used, frame, max_cached, max_age)) do
+            dispose(file)
         end
         frame = frame + 1
     end
