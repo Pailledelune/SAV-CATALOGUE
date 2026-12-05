@@ -125,6 +125,19 @@ local function slide_ready(item)
     return images.ready(file) ~= nil or images.failed(file)
 end
 
+-- Plein ecran (repos) : l'offre 4:3 occupe le centre de la zone 1920x980 ;
+-- le badge « Nouveau » et le code vont dans les bandes laterales, sans
+-- empieter sur l'image. Taille reduite si le texte est trop large.
+local IDLE_BAND = math.floor((1920 - 980 * 4 / 3) / 2)   -- ~306 px
+local IDLE_TAG_MAX = 44
+local function band_tag_size(text)
+    local size = IDLE_TAG_MAX
+    while size > 20 and ui.font:width(text, size) + 2 * math.floor(size * 0.35) > IDLE_BAND - 40 do
+        size = size - 2
+    end
+    return size
+end
+
 local function draw_slide(item, alpha)
     local box = Z.idle
     if item.kind == "welcome" then
@@ -145,10 +158,10 @@ local function draw_slide(item, alpha)
     end
     ui.image(images, file, box, alpha, o.code)
     if o.code and o.code ~= "" then
-        ui.tag(1900, 20, o.code, 70, C.dark, C.white, "right", alpha)
+        ui.tag(1900, 20, o.code, band_tag_size(o.code), C.dark, C.white, "right", alpha)
     end
     if o.is_new then
-        ui.tag(20, 20, "Nouveau", 60, C.new, C.white, "left", alpha)
+        ui.tag(20, 20, "Nouveau", band_tag_size("Nouveau"), C.new, C.white, "left", alpha)
     end
 end
 
