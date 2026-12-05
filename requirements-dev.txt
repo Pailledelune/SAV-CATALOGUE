@@ -1,0 +1,5 @@
+pytest
+lupa
+quickjs
+Pillow
+pytz
