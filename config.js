@@ -448,7 +448,7 @@ Vue.component('banner-tab', {
         <input type='text' class='form-control' maxlength='40' placeholder="Nos offres d'occasion"
           :value='config.header_title'
           @change='set("header_title", $event.target.value.trim())'>
-        <p class='help-block'>Titre affiché en haut du sommaire (dans une catégorie, c'est son nom qui s'affiche). Vide : « Nos offres d'occasion ».</p>
+        <p class='help-block'>Titre affiché en haut du sommaire et sur l'écran d'accueil du repos (dans une catégorie, c'est son nom qui s'affiche). Vide : « Nos offres d'occasion ».</p>
       </div>
       <div class='form-group'>
         <label>Mode du bandeau</label>

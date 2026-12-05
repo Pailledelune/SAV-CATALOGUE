@@ -142,10 +142,16 @@ local function band_tag_size(text)
     return size
 end
 
+local function header_title()
+    local t = config.header_title
+    if type(t) ~= "string" or t == "" then return "Nos offres d'occasion" end
+    return t
+end
+
 local function draw_slide(item, alpha)
     local box = Z.idle
     if item.kind == "welcome" then
-        ui.text_center({0, 300, 1920, 450}, "Nos offres d'occasion", 110, C.text, alpha)
+        ui.text_center({0, 300, 1920, 450}, header_title(), 110, C.text, alpha)
         if config.banner_name and config.banner_name ~= "" then
             ui.text_center({0, 470, 1920, 560}, config.banner_name, 60, C.grey, alpha)
         end
@@ -221,16 +227,8 @@ end
 
 ---------------------------------------------------------------- en-tete, fleches
 
-local function header_title()
-    local t = config.header_title
-    if type(t) ~= "string" or t == "" then return "Nos offres d'occasion" end
-    return t
-end
-
 local function draw_header(title, page_text, back)
     ui.rect(Z.header, C.white)
-    -- fin filet sous la barre blanche pour la detacher du contenu
-    ui.rect({0, Z.header[4] - 2, 1920, Z.header[4]}, C.tile)
     if back then
         local r = {12, 8, 300, 62}
         ui.button(r, "Sommaire", 32, C.button)

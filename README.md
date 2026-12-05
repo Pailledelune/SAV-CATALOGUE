@@ -63,7 +63,7 @@ Le sommaire affiche **24 catégories par page** (6 colonnes × 4 rangées) ; au-
 
 Le bandeau affiche le **logo**, le **nom** de l'enseigne et des **messages** courts qui alternent (heure à droite). On peut aussi le remplacer entièrement par **une seule image 1920×100**.
 
-Le fond de l'écran et la barre du haut (70 px) sont **blancs**. Le texte de la barre du haut du sommaire se change dans l'onglet *Bandeau*, « Texte de la barre du haut » (vide : « Nos offres d'occasion »). Par défaut le bandeau est **transparent** : une image PNG avec couche alpha (logo détouré, par exemple) s'affiche directement sur le blanc, et les textes du bandeau sont sombres. Onglet *Bandeau*, « Fond du bandeau » : choisir « Sombre » pour revenir à une bande foncée avec texte blanc.
+Le fond de l'écran et la barre du haut (70 px) sont **blancs**. Le texte de la barre du haut du sommaire (repris sur l'écran d'accueil du repos) se change dans l'onglet *Bandeau*, « Texte de la barre du haut » (vide : « Nos offres d'occasion »). Par défaut le bandeau est **transparent** : une image PNG avec couche alpha (logo détouré, par exemple) s'affiche directement sur le blanc, et les textes du bandeau sont sombres. Onglet *Bandeau*, « Fond du bandeau » : choisir « Sombre » pour revenir à une bande foncée avec texte blanc.
 
 ### Horaires (mode nuit)
 
