@@ -1,6 +1,5 @@
 {
-    "name": "Content Configuration",
-    "control_ui": "control.html",
+    "name": "Borne SAV",
     "custom_ui": "config.html",
     "permissions": {
         "gpio": "Might need access to GPIO",
@@ -8,173 +7,379 @@
         "network": "Needs network access for synchronization across devices"
     },
     "optional": [
-        ".*(html|js)$",
-        "^icon-.*",
-        "^doc-.*"
+        ".*(html|js)$"
     ],
-    "options": [{
-        "title": "Pages",
-        "name": "pages",
-        "type": "list",
-        "itemname": "Page",
-        "items": [{
-            "title": "Name",
-            "ui_width": 4,
-            "name": "name",
-            "type": "string",
-            "default": "Content Page"
-        }, {
-            "title": "UUID",
-            "ui_width": 4,
-            "name": "uuid",
-            "type": "string",
-            "readonly": true,
-            "default": ""
-        }, {
-            "title": "Asset",
-            "ui_width": 4,
-            "name": "asset",
-            "type": "resource",
-            "valid": ["image", "video"],
-            "default": "empty.png"
-        }, {
-            "title": "On Enter trigger",
-            "ui_width": 12,
-            "name": "on_enter",
-            "type": "string",
-            "hint": "Triggered once this page starts playing.",
-            "default": ""
-        }, {
-            "title": "On Exit trigger",
-            "ui_width": 12,
-            "name": "on_exit",
-            "type": "string",
-            "hint": "Triggered once this page is unloaded.",
-            "default": ""
-        }, {
-            "title": "Links",
-            "name": "links",
+    "options": [
+        {
+            "title": "Catégories",
+            "name": "categories",
             "type": "list",
-            "itemname": "Target",
-            "items": [{
-                "title": "Target page UUID",
-                "ui_width": 3,
-                "name": "target_uuid",
-                "type": "string",
-                "readonly": true,
-                "default": ""
-            }, {
-                "title": "Transition",
-                "ui_width": 3,
-                "name": "transition",
-                "type": "select",
-                "options": [
-                    ["l2r", "Scroll right"],
-                    ["r2l", "Scroll left"],
-                    ["t2b", "Scroll down"],
-                    ["b2t", "Scroll up"],
-                    ["zoom_in", "Zoom in"],
-                    ["zoom_out", "Zoom out"],
-                    ["fade", "Fade"],
-                    ["none", "Instant"]
+            "itemname": "Catégorie",
+            "items": [
+                {
+                    "title": "Identifiant",
+                    "ui_width": 4,
+                    "name": "id",
+                    "type": "string",
+                    "default": ""
+                },
+                {
+                    "title": "Nom",
+                    "ui_width": 4,
+                    "name": "name",
+                    "type": "string",
+                    "default": ""
+                },
+                {
+                    "title": "Type",
+                    "ui_width": 4,
+                    "name": "kind",
+                    "type": "select",
+                    "options": [
+                        [
+                            "offers",
+                            "Offres"
+                        ],
+                        [
+                            "info",
+                            "Informations"
+                        ]
+                    ],
+                    "default": "offers"
+                },
+                {
+                    "title": "Préfixe",
+                    "ui_width": 4,
+                    "name": "prefix",
+                    "type": "string",
+                    "default": ""
+                },
+                {
+                    "title": "Image de tuile",
+                    "ui_width": 4,
+                    "name": "tile",
+                    "type": "resource",
+                    "valid": [
+                        "image"
+                    ],
+                    "default": "fallback.jpg"
+                },
+                {
+                    "title": "Visible au sommaire",
+                    "ui_width": 4,
+                    "name": "on_summary",
+                    "type": "boolean",
+                    "default": true
+                },
+                {
+                    "title": "Dans le défilement au repos",
+                    "ui_width": 4,
+                    "name": "in_idle",
+                    "type": "boolean",
+                    "default": true
+                }
+            ],
+            "default": [
+                {
+                    "id": "cat-tv",
+                    "name": "TV",
+                    "kind": "offers",
+                    "prefix": "TV",
+                    "tile": "fallback.jpg",
+                    "on_summary": true,
+                    "in_idle": true
+                },
+                {
+                    "id": "cat-hifi",
+                    "name": "HiFi",
+                    "kind": "offers",
+                    "prefix": "HIFI",
+                    "tile": "fallback.jpg",
+                    "on_summary": true,
+                    "in_idle": true
+                },
+                {
+                    "id": "cat-info",
+                    "name": "Informatique",
+                    "kind": "offers",
+                    "prefix": "INFO",
+                    "tile": "fallback.jpg",
+                    "on_summary": true,
+                    "in_idle": true
+                },
+                {
+                    "id": "cat-gem",
+                    "name": "Gros électroménager",
+                    "kind": "offers",
+                    "prefix": "GEM",
+                    "tile": "fallback.jpg",
+                    "on_summary": true,
+                    "in_idle": true
+                },
+                {
+                    "id": "cat-pem",
+                    "name": "Petit électroménager",
+                    "kind": "offers",
+                    "prefix": "PEM",
+                    "tile": "fallback.jpg",
+                    "on_summary": true,
+                    "in_idle": true
+                },
+                {
+                    "id": "cat-infos-sav",
+                    "name": "Infos SAV",
+                    "kind": "info",
+                    "prefix": "",
+                    "tile": "fallback.jpg",
+                    "on_summary": false,
+                    "in_idle": true
+                }
+            ]
+        },
+        {
+            "title": "Offres",
+            "name": "offers",
+            "type": "list",
+            "itemname": "Offre",
+            "items": [
+                {
+                    "title": "Identifiant",
+                    "ui_width": 4,
+                    "name": "id",
+                    "type": "string",
+                    "default": ""
+                },
+                {
+                    "title": "Catégorie",
+                    "ui_width": 4,
+                    "name": "category",
+                    "type": "string",
+                    "default": ""
+                },
+                {
+                    "title": "Code",
+                    "ui_width": 4,
+                    "name": "code",
+                    "type": "string",
+                    "default": ""
+                },
+                {
+                    "title": "Image",
+                    "ui_width": 4,
+                    "name": "asset",
+                    "type": "resource",
+                    "valid": [
+                        "image"
+                    ],
+                    "default": "fallback.jpg"
+                },
+                {
+                    "title": "Ajoutée le",
+                    "ui_width": 4,
+                    "name": "added",
+                    "type": "string",
+                    "default": ""
+                },
+                {
+                    "title": "Retirer automatiquement le",
+                    "ui_width": 4,
+                    "name": "ends",
+                    "type": "string",
+                    "default": ""
+                }
+            ],
+            "default": []
+        },
+        {
+            "title": "Compteurs de codes",
+            "name": "code_counters",
+            "type": "json",
+            "default": {}
+        },
+        {
+            "title": "Colonnes du sommaire",
+            "ui_width": 4,
+            "name": "grid_cols",
+            "type": "integer",
+            "default": 3
+        },
+        {
+            "title": "Lignes du sommaire",
+            "ui_width": 4,
+            "name": "grid_rows",
+            "type": "integer",
+            "default": 2
+        },
+        {
+            "title": "Inactivité avant le repos (s)",
+            "ui_width": 4,
+            "name": "idle_timeout",
+            "type": "integer",
+            "default": 90
+        },
+        {
+            "title": "Durée par offre au repos (s)",
+            "ui_width": 4,
+            "name": "idle_duration",
+            "type": "integer",
+            "default": 8
+        },
+        {
+            "title": "Une page d'informations toutes les N offres",
+            "ui_width": 4,
+            "name": "info_every",
+            "type": "integer",
+            "default": 5
+        },
+        {
+            "title": "Badge « Nouveau » (jours)",
+            "ui_width": 4,
+            "name": "new_days",
+            "type": "integer",
+            "default": 7
+        },
+        {
+            "title": "Sélection maximale",
+            "ui_width": 4,
+            "name": "selection_max",
+            "type": "integer",
+            "default": 12
+        },
+        {
+            "title": "Mode du bandeau",
+            "ui_width": 4,
+            "name": "banner_mode",
+            "type": "select",
+            "options": [
+                [
+                    "parts",
+                    "Éléments (logo, nom, messages, heure)"
                 ],
-                "default": "zoom_in"
-            }, {
-                "title": "Type",
-                "ui_width": 3,
-                "name": "type",
-                "type": "select",
-                "options": [
-                    ["touch", "Touch"],
-                    ["timeout", "Timeout"],
-                    ["key", "Key Press"],
-                    ["gpio", "GPIO Event"]
+                [
+                    "image",
+                    "Image 1920×100"
+                ]
+            ],
+            "default": "parts"
+        },
+        {
+            "title": "Logo du bandeau",
+            "ui_width": 4,
+            "name": "banner_logo",
+            "type": "resource",
+            "valid": [
+                "image"
+            ],
+            "default": "fallback.jpg"
+        },
+        {
+            "title": "Nom affiché dans le bandeau",
+            "ui_width": 4,
+            "name": "banner_name",
+            "type": "string",
+            "default": "E.Leclerc Sarrebourg — SAV"
+        },
+        {
+            "title": "Messages du bandeau",
+            "name": "banner_messages",
+            "type": "list",
+            "itemname": "Message",
+            "items": [
+                {
+                    "title": "Texte",
+                    "ui_width": 12,
+                    "name": "text",
+                    "type": "string",
+                    "default": ""
+                }
+            ],
+            "default": []
+        },
+        {
+            "title": "Image du bandeau (1920×100)",
+            "ui_width": 4,
+            "name": "banner_image",
+            "type": "resource",
+            "valid": [
+                "image"
+            ],
+            "default": "fallback.jpg"
+        },
+        {
+            "title": "Horaires d'ouverture (lundi = 0)",
+            "name": "opening_hours",
+            "type": "json",
+            "default": [
+                {
+                    "closed": false,
+                    "open": "08:30",
+                    "close": "19:30"
+                },
+                {
+                    "closed": false,
+                    "open": "08:30",
+                    "close": "19:30"
+                },
+                {
+                    "closed": false,
+                    "open": "08:30",
+                    "close": "19:30"
+                },
+                {
+                    "closed": false,
+                    "open": "08:30",
+                    "close": "19:30"
+                },
+                {
+                    "closed": false,
+                    "open": "08:30",
+                    "close": "19:30"
+                },
+                {
+                    "closed": false,
+                    "open": "08:30",
+                    "close": "19:30"
+                },
+                {
+                    "closed": true,
+                    "open": "08:30",
+                    "close": "19:30"
+                }
+            ]
+        },
+        {
+            "title": "Touch calibration",
+            "ui_width": 3,
+            "name": "calibration",
+            "type": "select",
+            "options": [
+                [
+                    "1:1",
+                    "1:1"
                 ],
-                "default": "touch"
-            }, {
-                "title": "Option",
-                "ui_width": 3,
-                "name": "options",
-                "type": "json",
-                "default": {}
-            }, {
-                "title": "On Activated trigger",
-                "ui_width": 12,
-                "name": "on_trigger",
-                "type": "string",
-                "hint": "Triggered immediately once this link is activated.",
-                "default": ""
-            }]
-        }]
-    }, {
-        "title": "Resolution",
-        "ui_width": 3,
-        "name": "resolution",
-        "type": "json",
-        "default": [1920, 1080]
-    }, {
-        "title": "Display rotation",
-        "ui_width": 3,
-        "name": "rotation",
-        "type": "select",
-        "hint": "Rotate content clockwise?",
-        "doc_link": true,
-        "options": [
-            [0, "0"],
-            [90, "90"],
-            [180, "180"],
-            [270, "270"]
-        ],
-        "default": 0
-    }, {
-        "title": "Audio",
-        "ui_width": 3,
-        "name": "audio",
-        "type": "boolean",
-        "default": false
-    }, {
-        "title": "Aspect fit",
-        "ui_width": 3,
-        "name": "scale",
-        "type": "boolean",
-        "default": false
-    },
-
-    {
-        "title": "Advanced configuration",
-        "type": "section"
-    }, {
-        "title": "Touch calibration",
-        "ui_width": 3,
-        "name": "calibration",
-        "type": "select",
-        "options": [
-            ["1:1", "1:1"],
-            ["4000x4000", "4000x4000 -> 1920x1080"]
-        ],
-        "default": "1:1"
-    }, {
-        "title": "Transition time",
-        "ui_width": 2,
-        "name": "transition_time",
-        "type": "float",
-        "default": 0.3
-    }, {
-        "title": "Peer to peer input",
-        "ui_width": 7,
-        "name": "local_only",
-        "type": "select",
-        "options": [
-            [true, "P2P disabled"],
-            [false, "Propagate input events to all local devices running same setup"]
-        ],
-        "default": true
-    }, {
-        "title": "Trigger UDP target address",
-        "ui_width": 12,
-        "name": "trigger_target",
-        "type": "string",
-        "placeholder": "E.g. 255.255.255.255. Leave empty to disable",
-        "default": ""
-    }]
+                [
+                    "4000x4000",
+                    "4000x4000 -> 1920x1080"
+                ]
+            ],
+            "default": "1:1"
+        },
+        {
+            "title": "Peer to peer input",
+            "ui_width": 7,
+            "name": "local_only",
+            "type": "select",
+            "options": [
+                [
+                    true,
+                    "P2P disabled"
+                ],
+                [
+                    false,
+                    "Propagate input events to all local devices running same setup"
+                ]
+            ],
+            "default": true
+        }
+    ]
 }
