@@ -138,3 +138,26 @@ def test_toggle_selection_from_zoom(lua):
     return {added, a.selection:has("o2")}
     """)
     assert py(r) == [True, False]
+
+
+def test_model_change_selection_from_zoom_offer_removed(lua):
+    r = run(lua, """
+    a:action("touch", nil, 1)
+    a:action("open_category", "c1", 2)
+    a:action("open_offer", "o8", 3)
+    a:action("show_selection", nil, 4)
+    a:set_model(model(3))
+    return {a.state.screen, a.state.from, tostring(a.state.offer), a.state.category}
+    """)
+    assert py(r) == ["selection", "grid", "nil", "c1"]
+
+
+def test_model_change_selection_from_grid_category_gone(lua):
+    r = run(lua, """
+    a:action("touch", nil, 1)
+    a:action("open_category", "c1", 2)
+    a:action("show_selection", nil, 3)
+    a:set_model(model(0))
+    return {a.state.screen, a.state.from, tostring(a.state.category)}
+    """)
+    assert py(r) == ["selection", "summary", "nil"]

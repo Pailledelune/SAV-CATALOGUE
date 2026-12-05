@@ -58,18 +58,19 @@ function M:set_model(model)
     local s = self.state
     self.selection:prune(model.offer_by_id)
     s.summary_page = clamp(s.summary_page or 1, 1, summary_pages(self))
+    local on_selection = s.screen == "selection"
+    if on_selection then s.screen = s.from or "summary" end
     if s.screen == "zoom" then
         local offer = model.offer_by_id[s.offer]
         local list = category_list(self, s.category)
-        if offer and list and index_in(list, s.offer) then
-            return
-        end
-        local cat = s.category
-        list = category_list(self, cat)
-        if list and #list > 0 then
-            go_grid(self, cat, s.page or 1)
-        else
-            go_summary(self)
+        if not (offer and list and index_in(list, s.offer)) then
+            local cat = s.category
+            list = category_list(self, cat)
+            if list and #list > 0 then
+                go_grid(self, cat, s.page or 1)
+            else
+                go_summary(self)
+            end
         end
     elseif s.screen == "grid" then
         local list = category_list(self, s.category)
@@ -78,6 +79,9 @@ function M:set_model(model)
         else
             s.page = clamp(s.page or 1, 1, layout.pages(#list, self.per_page))
         end
+    end
+    if on_selection then
+        s.from, s.screen = s.screen, "selection"
     end
 end
 
