@@ -268,7 +268,7 @@ local function draw_category_tile(cat, r, index)
     local strip = {r[1], r[4] - 70, r[3], r[4]}
     if has_image(cat.tile) then
         ui.rect(r, C.dark)
-        ui.image(images, thumb_file(cat.tile), r, 1, nil, r[3] - r[1], r[4] - r[2])
+        ui.image(images, thumb_file(cat.tile), r, 1, nil, r[3] - r[1], r[4] - r[2], true)
     else
         local colors = ui.TILE_COLORS
         -- tuile automatique des nouveautes : couleur du badge « Nouveau »

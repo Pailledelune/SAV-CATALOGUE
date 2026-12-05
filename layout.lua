@@ -26,6 +26,21 @@ function M.fit(img_w, img_h, box)
     return x1, y1, x1 + w, y1 + h
 end
 
+-- Coordonnees de texture (0..1) pour que l'image remplisse box sans
+-- deformation : la partie qui depasse est recadree, au centre.
+function M.cover(img_w, img_h, box)
+    local bw, bh = box[3] - box[1], box[4] - box[2]
+    if bw * img_h > bh * img_w then
+        -- case plus large que l'image : on coupe en haut et en bas
+        local keep = (img_w * bh / bw) / img_h
+        return 0, (1 - keep) / 2, 1, (1 + keep) / 2
+    elseif bw * img_h < bh * img_w then
+        local keep = (img_h * bw / bh) / img_w
+        return (1 - keep) / 2, 0, (1 + keep) / 2, 1
+    end
+    return 0, 0, 1, 1
+end
+
 -- cols x rows cellules 4:3 maximales, centrees dans box, ligne par ligne.
 function M.grid(cols, rows, box, gap)
     gap = gap or DEFAULT_GAP

@@ -44,6 +44,31 @@ Le dossier `modeles/` contient deux modèles à ouvrir dans un logiciel de retou
 
 Garder la marge de 40 px autour du contenu, puis exporter en PNG ou JPEG à la taille exacte du modèle.
 
+### Dimensions des visuels
+
+Taille d'affichage réelle sur l'écran 1920×1080 :
+
+| Visuel | Fichier à fournir | Affiché à |
+|---|---|---|
+| Offre (affichette) | **1440×1080** (4:3) | 1307×980 au repos, 1173×880 en grand, 540×405 dans la grille 3×2 |
+| Page d'informations | **1920×980** | 1920×980 au repos ; 1660×847 quand on l'ouvre depuis le sommaire |
+| Tuile de catégorie | voir ci-dessous | remplit toute la case, recadrée au centre |
+| Bandeau en image | **1920×100** | 1920×100 |
+| Logo du bandeau | hauteur **80 px**, largeur ≤ 300 px | 80 px de haut maximum |
+
+La taille d'une tuile de catégorie dépend du **nombre de tuiles du sommaire** (NOUVEAUTÉS et Infos SAV comprises) :
+
+| Tuiles au sommaire | Case | Fichier conseillé (×2) |
+|---|---|---|
+| 1 | 1660×850 | 3320×1700 |
+| 2 | 820×850 | 1640×1700 |
+| 3 | 540×850 | 1080×1700 |
+| 4 | 400×850 | 800×1700 |
+| 5 à 8 | **400×415** | **800×830** |
+| 9 à 12 | 400×270 | 800×540 |
+
+Les 70 px du bas de la tuile sont couverts par la bande sombre du nom : garder le sujet dans la partie haute (400×345 pour une case 400×415).
+
 ### Bandeau du bas
 
 Le bandeau affiche le **logo**, le **nom** de l'enseigne et des **messages** courts qui alternent (heure à droite). On peut aussi le remplacer entièrement par **une seule image 1920×100**.

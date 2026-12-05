@@ -69,3 +69,23 @@ def test_hit_topmost(lua):
     assert m.hit(regions, 150, 150) is None
     assert m.hit(regions, 100, 10) is None
     assert m.hit(regions, 500, 500) is None
+
+
+def test_cover_square_in_tall_box_crops_sides(lua):
+    m = mod(lua)
+    # image carree dans une case plus haute que large : on recadre a gauche/droite
+    tx1, ty1, tx2, ty2 = m.cover(800, 800, lua_table(lua, [0, 0, 400, 800]))
+    assert (ty1, ty2) == (0, 1)
+    assert abs(tx1 - 0.25) < 1e-9 and abs(tx2 - 0.75) < 1e-9
+
+
+def test_cover_square_in_wide_box_crops_top_bottom(lua):
+    m = mod(lua)
+    tx1, ty1, tx2, ty2 = m.cover(800, 800, lua_table(lua, [0, 0, 800, 400]))
+    assert (tx1, tx2) == (0, 1)
+    assert abs(ty1 - 0.25) < 1e-9 and abs(ty2 - 0.75) < 1e-9
+
+
+def test_cover_same_ratio_keeps_whole_image(lua):
+    m = mod(lua)
+    assert tuple(m.cover(1440, 1080, lua_table(lua, [0, 0, 400, 300]))) == (0, 0, 1, 1)

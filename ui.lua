@@ -212,8 +212,14 @@ end
 -- Image ajustee dans box sans deformation. Si elle n'est pas prete ou en
 -- erreur : rectangle gris (au format ratio_w:ratio_h, 4:3 par defaut) + code.
 -- Renvoie vrai si l'image a ete dessinee.
-function M.image(cache, file, box, alpha, code, ratio_w, ratio_h)
+-- cover = true : l'image remplit toute la case (recadree au centre) au lieu
+-- d'y tenir entiere avec des bandes vides.
+function M.image(cache, file, box, alpha, code, ratio_w, ratio_h, cover)
     local img, w, h = cache.ready(file)
+    if img and cover then
+        img:draw(box[1], box[2], box[3], box[4], alpha or 1, layout.cover(w, h, box))
+        return true
+    end
     if img then
         local x1, y1, x2, y2 = layout.fit(w, h, box)
         img:draw(x1, y1, x2, y2, alpha or 1)

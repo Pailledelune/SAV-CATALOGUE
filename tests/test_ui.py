@@ -58,3 +58,31 @@ def test_arrow_is_drawn_without_glyph(lua):
     # pointe a gauche : la premiere bande est la plus basse
     assert (draws[0][3] - draws[0][1]) < (draws[-1][3] - draws[-1][1])
     assert all(0 <= d[0] and d[2] <= 130 and 100 <= d[1] and d[3] <= 980 for d in draws)
+
+
+def test_image_cover_fills_box_with_texcoords(lua):
+    ui = load_ui(lua)
+    lua.execute("""
+        img_draws = {}
+        cache = {ready = function(f)
+            return {draw = function(self, ...) img_draws[#img_draws + 1] = {...} end}, 800, 800
+        end}
+    """)
+    lua.eval("function(ui) ui.image(cache, 'tv.png', {0, 0, 400, 800}, 1, nil, nil, nil, true) end")(ui)
+    d = list(lua.globals().img_draws[1].values())
+    # toute la case est couverte, l'image est recadree a gauche et a droite
+    assert d[:5] == [0, 0, 400, 800, 1]
+    assert abs(d[5] - 0.25) < 1e-9 and d[6] == 0 and abs(d[7] - 0.75) < 1e-9 and d[8] == 1
+
+
+def test_image_default_still_fits(lua):
+    ui = load_ui(lua)
+    lua.execute("""
+        img_draws = {}
+        cache = {ready = function(f)
+            return {draw = function(self, ...) img_draws[#img_draws + 1] = {...} end}, 800, 800
+        end}
+    """)
+    lua.eval("function(ui) ui.image(cache, 'tv.png', {0, 0, 400, 800}) end")(ui)
+    d = list(lua.globals().img_draws[1].values())
+    assert d == [0, 200, 400, 600, 1]
