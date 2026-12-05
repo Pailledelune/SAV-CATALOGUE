@@ -50,6 +50,8 @@ const store = new Vuex.Store({
     assets: {},
     node_assets: {},
     config: normalize_config({}),
+    // catégories dont le préfixe a déjà servi à attribuer des codes
+    prefix_locks: {},
   },
   getters: {
     all_assets(state) {
@@ -69,12 +71,24 @@ const store = new Vuex.Store({
       }
       return by_id
     },
+    // Préfixe verrouillé : la catégorie a des offres, ou son préfixe avait déjà
+    // attribué des codes au chargement, ou elle a reçu une offre depuis.
+    // Jamais déduit du texte en cours de saisie.
+    prefix_locked(state) {
+      return id => !!state.prefix_locks[id] ||
+        state.config.offers.some(o => o.category == id)
+    },
   },
   mutations: {
     init(state, {assets, node_assets, config}) {
       state.assets = assets || {}
       state.node_assets = node_assets || {}
       state.config = config
+      let locks = {}
+      for (const c of config.categories) {
+        if (c.kind != 'info' && isPrefixLocked(c.prefix, config.code_counters)) locks[c.id] = true
+      }
+      state.prefix_locks = locks
     },
     set_config(state, {key, val}) {
       Vue.set(state.config, key, val)
@@ -88,6 +102,7 @@ const store = new Vuex.Store({
         const r = allocateCode(state.config.code_counters, category.prefix)
         code = r.code
         state.config.code_counters = r.counters
+        Vue.set(state.prefix_locks, category_id, true)
       }
       state.config.offers.push({
         id: id, category: category_id, code: code,
@@ -416,7 +431,7 @@ Vue.component('categories-tab', {
       }
     },
     locked(c) {
-      return isPrefixLocked(c.prefix, this.$store.state.config.code_counters)
+      return this.$store.getters.prefix_locked(c.id)
     },
     has_offers(c) {
       return canDeleteCategory(c, this.$store.state.config.offers) != null
@@ -528,10 +543,11 @@ Vue.component('settings-tab', {
             <td class='form-inline'>
               de
               <input type='time' class='form-control input-sm' :value='h.open' :disabled='h.closed'
-                @change='set_hours(day, "open", $event.target.value)'>
+                @change='set_hours(day, "open", $event.target.value, $event.target)'>
               à
               <input type='time' class='form-control input-sm' :value='h.close' :disabled='h.closed'
-                @change='set_hours(day, "close", $event.target.value)'>
+                @change='set_hours(day, "close", $event.target.value, $event.target)'>
+              <div class='error' v-if='hours_errors[day]'>{{hours_errors[day]}}</div>
             </td>
           </tr>
         </tbody>
@@ -540,9 +556,10 @@ Vue.component('settings-tab', {
   `,
   data: () => ({
     days: DAYS,
+    hours_errors: {},
     fields: [
-      {key: 'grid_cols', title: 'Colonnes du sommaire', min: 1},
-      {key: 'grid_rows', title: 'Lignes du sommaire', min: 1},
+      {key: 'grid_cols', title: "Colonnes de la grille d'offres", min: 1},
+      {key: 'grid_rows', title: "Lignes de la grille d'offres", min: 1},
       {key: 'idle_timeout', title: 'Inactivité avant le repos (s)', min: 1},
       {key: 'idle_duration', title: 'Durée par offre au repos (s)', min: 1},
       {key: 'info_every', title: 'Une page d\'infos toutes les N offres', min: 1},
@@ -564,8 +581,16 @@ Vue.component('settings-tab', {
       }
       this.$store.commit('set_config', {key: f.key, val: val})
     },
-    set_hours(day, key, val) {
-      if (key != 'closed' && !val) return
+    set_hours(day, key, val, input) {
+      const h = this.config.opening_hours[day]
+      if (key != 'closed') {
+        const error = val ? validateHours(key == 'open' ? val : h.open, key == 'close' ? val : h.close) : null
+        this.hours_errors = Object.assign({}, this.hours_errors, {[day]: error})
+        if (!val || error) {
+          if (input) input.value = h[key]  // valeur refusée : on réaffiche l'ancienne
+          return
+        }
+      }
       this.$store.commit('update_hours', {day: day, key: key, val: val})
     },
   },

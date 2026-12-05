@@ -35,7 +35,15 @@ function canDeleteCategory(category, offers) {
     var n = (offers || []).filter(function (o) { return o.category === category.id; }).length;
     if (n > 0) {
         return "Cette catégorie contient " + n + " offre" + (n > 1 ? "s" : "") +
-            " : supprimez-les ou déplacez-les avant de la supprimer.";
+            " : supprimez-les d'abord.";
+    }
+    return null;
+}
+
+// Heures "HH:MM" : la fermeture doit suivre l'ouverture.
+function validateHours(open, close) {
+    if (String(close) <= String(open)) {
+        return "L'heure de fermeture doit être après l'heure d'ouverture.";
     }
     return null;
 }

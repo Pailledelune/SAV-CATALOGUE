@@ -36,6 +36,7 @@ def test_prefix_locked(js):
 def test_delete_category_with_offers_refused(js):
     msg = js.call("canDeleteCategory", {"id": "a"}, [{"category": "a"}, {"category": "a"}])
     assert "2" in msg
+    assert "supprimez-les d'abord" in msg and "déplacez" not in msg
     assert js.call("canDeleteCategory", {"id": "a"}, [{"category": "b"}]) is None
 
 
@@ -62,3 +63,9 @@ def test_validate_prefix_ignores_info_categories(js):
 def test_today_iso(js):
     r = js.ctx.eval("todayISO(new Date(2026, 0, 5))")
     assert r == "2026-01-05"
+
+
+def test_validate_hours(js):
+    assert js.call("validateHours", "08:30", "19:30") is None
+    assert "fermeture" in js.call("validateHours", "19:30", "08:30")
+    assert js.call("validateHours", "10:00", "10:00") is not None
