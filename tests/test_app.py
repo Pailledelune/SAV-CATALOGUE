@@ -161,3 +161,29 @@ def test_model_change_selection_from_grid_category_gone(lua):
     return {a.state.screen, a.state.from, tostring(a.state.category)}
     """)
     assert py(r) == ["selection", "summary", "nil"]
+
+
+def test_clear_selection_action(lua):
+    r = run(lua, """
+    a:action("touch", nil, 1)
+    a:action("toggle_selection", "o1", 2)
+    a:action("toggle_selection", "o2", 3)
+    a:action("show_selection", nil, 4)
+    local before = a.selection:count()
+    a:action("clear_selection", nil, 5)
+    return {before, a.selection:count(), a.state.screen, a.last_activity}
+    """)
+    assert py(r) == [2, 0, "selection", 5]
+
+
+def test_to_idle_forces_idle_and_clears_selection(lua):
+    r = run(lua, """
+    a:action("touch", nil, 1)
+    a:action("open_category", "c1", 2)
+    a:action("open_offer", "o1", 3)
+    a:action("toggle_selection", nil, 4)
+    a:to_idle()
+    return {a.state.screen, tostring(a.state.offer), tostring(a.state.category),
+            a.selection:count()}
+    """)
+    assert py(r) == ["idle", "nil", "nil", 0]

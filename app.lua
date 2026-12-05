@@ -147,6 +147,8 @@ function M:action(name, arg, now)
         if id ~= nil and self.model.offer_by_id[id] then
             self.selection:toggle(id)
         end
+    elseif name == "clear_selection" then
+        self.selection:clear()
     elseif name == "summary_prev" or name == "summary_next" then
         if s.screen == "summary" then
             local d = name == "summary_next" and 1 or -1
@@ -155,12 +157,17 @@ function M:action(name, arg, now)
     end
 end
 
-function M:tick(now)
+-- Retour immediat au repos (mode nuit), selection videe.
+function M:to_idle()
     local s = self.state
-    if s.screen ~= "idle" and self.last_activity
+    s.screen, s.category, s.offer, s.from = "idle", nil, nil, nil
+    self.selection:clear()
+end
+
+function M:tick(now)
+    if self.state.screen ~= "idle" and self.last_activity
         and now - self.last_activity >= self.idle_timeout then
-        s.screen, s.category, s.offer, s.from = "idle", nil, nil, nil
-        self.selection:clear()
+        self:to_idle()
     end
 end
 

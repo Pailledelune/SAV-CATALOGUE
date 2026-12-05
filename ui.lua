@@ -1,0 +1,196 @@
+-- Aides de dessin de la borne : ecran virtuel, cache d'images, texte, boutons.
+-- Ce module utilise l'API info-beamer (gl, resource, sys) : il n'est PAS pur.
+local layout = require "layout"
+
+local M = {}
+
+M.C = {
+    dark = {0.11, 0.13, 0.17},
+    light = {0.93, 0.94, 0.95},
+    white = {1, 1, 1},
+    text = {0.10, 0.10, 0.12},
+    grey = {0.55, 0.57, 0.60},
+    tile = {0.80, 0.81, 0.83},
+    button = {0.25, 0.28, 0.33},
+    accent = {0.00, 0.36, 0.67},
+    new = {0.85, 0.18, 0.10},
+    black = {0, 0, 0},
+}
+
+-- Couleurs des tuiles de categorie sans image.
+M.TILE_COLORS = {
+    {0.00, 0.36, 0.67}, {0.82, 0.38, 0.05}, {0.13, 0.52, 0.30},
+    {0.50, 0.22, 0.58}, {0.70, 0.15, 0.20}, {0.10, 0.45, 0.50},
+}
+
+M.font = resource.load_font "default-font.ttf"
+
+-- Ecran virtuel 1920x1080 mis a l'echelle (sans deformation, bandes noires)
+-- sur la resolution native. Rotation fixee a 0.
+function M.VirtualScreen(virtual_w, virtual_h)
+    local scale, ox, oy = 1, 0, 0
+
+    local function update()
+        gl.setup(NATIVE_WIDTH, NATIVE_HEIGHT)
+        scale = math.min(NATIVE_WIDTH / virtual_w, NATIVE_HEIGHT / virtual_h)
+        ox = math.floor((NATIVE_WIDTH - virtual_w * scale) / 2)
+        oy = math.floor((NATIVE_HEIGHT - virtual_h * scale) / 2)
+    end
+
+    local function setup()
+        gl.translate(ox, oy)
+        gl.scale(scale, scale)
+    end
+
+    -- coordonnees natives (contact) -> coordonnees virtuelles
+    local function unproject(x, y)
+        return math.floor((x - ox) / scale), math.floor((y - oy) / scale)
+    end
+
+    return {update = update, setup = setup, unproject = unproject}
+end
+
+-- Cache LRU d'images (d'apres ImageLRU du Touch Player) : une image demandee
+-- pendant une trame est conservee ; au-dela de max_cached, les images non
+-- utilisees pendant la derniere trame sont liberees, les plus anciennes d'abord.
+function M.ImageCache(max_cached)
+    local RETRY = 10 -- secondes avant de reessayer un fichier en erreur
+    local entries, count, frame = {}, 0, 0
+
+    local function dispose(file)
+        local e = entries[file]
+        if e.img then e.img:dispose() end
+        entries[file] = nil
+        count = count - 1
+    end
+
+    local function get(file)
+        if not file or file == "" then return nil end
+        local e = entries[file]
+        if e and not e.img and sys.now() - e.failed > RETRY then
+            dispose(file)
+            e = nil
+        end
+        if not e then
+            local ok, img = pcall(resource.load_image, file)
+            if ok then
+                e = {img = img}
+            else
+                print("image illisible", file, img)
+                e = {failed = sys.now()}
+            end
+            entries[file] = e
+            count = count + 1
+        end
+        e.used = frame
+        return e.img
+    end
+
+    -- image chargee, largeur, hauteur ; nil si pas prete ou en erreur
+    local function ready(file)
+        local img = get(file)
+        if not img then return nil end
+        local state, w, h = img:state()
+        if state == "loaded" and w and h then return img, w, h end
+        return nil
+    end
+
+    -- vrai si le fichier ne sera jamais pret (erreur de chargement)
+    local function failed(file)
+        local img = get(file)
+        if not img then return true end
+        return img:state() == "error"
+    end
+
+    local function end_frame()
+        if count > max_cached then
+            local old = {}
+            for file, e in pairs(entries) do
+                if e.used < frame then old[#old + 1] = file end
+            end
+            table.sort(old, function(x, y) return entries[x].used < entries[y].used end)
+            for _, file in ipairs(old) do
+                if count <= max_cached then break end
+                dispose(file)
+            end
+        end
+        frame = frame + 1
+    end
+
+    local function flush()
+        for file in pairs(entries) do dispose(file) end
+    end
+
+    return {get = get, ready = ready, failed = failed,
+            end_frame = end_frame, flush = flush}
+end
+
+local textures = {}
+function M.rect(r, c, alpha)
+    local key = c[1] .. "," .. c[2] .. "," .. c[3]
+    local tex = textures[key]
+    if not tex then
+        tex = resource.create_colored_texture(c[1], c[2], c[3], 1)
+        textures[key] = tex
+    end
+    tex:draw(r[1], r[2], r[3], r[4], alpha or 1)
+end
+
+-- Taille de police reduite jusqu'a ce que le texte tienne dans max_w.
+function M.fit_size(text, size, max_w)
+    while size > 16 and M.font:width(text, size) > max_w do
+        size = size - 2
+    end
+    return size
+end
+
+function M.text(x, y, text, size, c, alpha)
+    return M.font:write(x, y, text, size, c[1], c[2], c[3], alpha or 1)
+end
+
+-- Texte centre dans r (reduit si trop large).
+function M.text_center(r, text, size, c, alpha)
+    local bw, bh = r[3] - r[1], r[4] - r[2]
+    size = M.fit_size(text, size, bw - 20)
+    local w = M.font:width(text, size)
+    M.text(r[1] + (bw - w) / 2, r[2] + (bh - size) / 2, text, size, c, alpha)
+end
+
+-- Etiquette (fond + texte) ; ancre en haut a gauche (align "left") ou
+-- en haut a droite (align "right") au point x, y. Renvoie le rectangle.
+function M.tag(x, y, text, size, bg, fg, align, alpha)
+    local pad = math.floor(size * 0.35)
+    local w = M.font:width(text, size) + 2 * pad
+    local h = size + 2 * pad
+    local x1 = align == "right" and x - w or x
+    local r = {x1, y, x1 + w, y + h}
+    M.rect(r, bg, (alpha or 1) * 0.9)
+    M.text(x1 + pad, y + pad, text, size, fg, alpha)
+    return r
+end
+
+function M.button(r, label, size, bg, fg)
+    M.rect(r, bg)
+    M.text_center(r, label, size, fg or M.C.white)
+end
+
+-- Image ajustee dans box sans deformation. Si elle n'est pas prete ou en
+-- erreur : rectangle gris (au format ratio_w:ratio_h, 4:3 par defaut) + code.
+-- Renvoie vrai si l'image a ete dessinee.
+function M.image(cache, file, box, alpha, code, ratio_w, ratio_h)
+    local img, w, h = cache.ready(file)
+    if img then
+        local x1, y1, x2, y2 = layout.fit(w, h, box)
+        img:draw(x1, y1, x2, y2, alpha or 1)
+        return true
+    end
+    local x1, y1, x2, y2 = layout.fit(ratio_w or 4, ratio_h or 3, box)
+    M.rect({x1, y1, x2, y2}, M.C.grey, alpha)
+    if code and code ~= "" then
+        M.text_center({x1, y1, x2, y2}, code, math.floor((y2 - y1) / 5),
+                      M.C.white, alpha)
+    end
+    return false
+end
+
+return M

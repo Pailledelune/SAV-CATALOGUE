@@ -1,777 +1,546 @@
+-- Borne SAV : catalogue tactile des offres d'occasion (ecran 1920x1080 paysage).
+-- Relie les modules purs (catalog, layout, gesture, idle, app) au rendu
+-- info-beamer ; les aides de dessin sont dans ui.lua.
 util.no_globals()
 
 local json = require "json"
-local matrix = require "matrix2d"
-local easing = require "easing"
-local rpc = require "rpc"
+local catalog = require "catalog"
+local layout = require "layout"
+local gesture = require "gesture"
+local idle = require "idle"
+local app = require "app"
+local ui = require "ui"
 
-local py = rpc.create()
+local C = ui.C
+local Z = layout.ZONES
 
-local frame_delay = 1/60
-pcall(function()
-    local fps, swap_interval = sys.get_ext("screen").get_display_info()
-    if fps == 0 then
-        fps = 60
-    end
-    frame_delay = 1 / fps * swap_interval
-    print("detected frame delay is", frame_delay)
-end)
+local SUMMARY_PER_PAGE = 12
+local FADE = 0.5            -- fondu entre elements du repos (s)
+local IDLE_WAIT_MAX = 3     -- attente max d'une image du repos pas prete (s)
+local BANNER_PERIOD = 6     -- changement de message du bandeau (s)
+local ARROW_W = 130
+local GRID_BOX = {ARROW_W, 115, 1920 - ARROW_W, 965}
+local ZOOM_IMG = {ARROW_W, 100, 1390, 980}
+local ZOOM_NEXT = {1390, 100, 1520, 980}
+local ZOOM_PANEL_X1, ZOOM_PANEL_X2 = 1535, 1905
+local SEL_BOX = {40, 115, 1880, 880}
+local SEL_BAR = {40, 890, 1880, 970}
 
-local audio = false
-local scale = true
-local transition_time = 0.3
+local screen = ui.VirtualScreen(1920, 1080)
+screen.update()
 
-local touch_state = { down = false, x = 0, y = 0, }
-local gpio_state = {}
-local keypresses = {}
+local images = ui.ImageCache(24)
 
-local function VirtualScreen()
-    local screen, virtual2pixel, pixel2virtual
-    local virtual_w, virtual_h
-    local translate_0_x, translate_0_y
-    local scale_x, scale_y
+pcall(function() math.randomseed(os.time()) end)
 
-    local function update(new_screen)
-        screen = new_screen
+local config = {}
+local have_config = false
+local clock = {valid = false, today = "", hhmm = "", night = false}
+local thumbs, thumbs_key = {}, nil
+local cat_names = {}
+local model = catalog.build({}, clock)
+local model_key
+local a = app.new{}
+local app_key
+local queue = idle.new(math.random)
+local g = gesture.new{threshold = 40}
+local touch_down = false
+local regions, actions = {}, {}
+local last_screen
+local slide = {}
 
-        gl.setup(NATIVE_WIDTH, NATIVE_HEIGHT)
-        virtual_w, virtual_h = screen.res_x , screen.res_y
-
-        scale_x = NATIVE_WIDTH / virtual_w
-        scale_y = NATIVE_HEIGHT / virtual_h
-
-        if screen.rotation == 0 then
-            translate_0_x, translate_0_y = 0, 0
-        elseif screen.rotation == 90 then
-            translate_0_x, translate_0_y = WIDTH, 0
-            virtual_w, virtual_h = virtual_h, virtual_w
-        elseif screen.rotation == 180 then
-            translate_0_x, translate_0_y = WIDTH, HEIGHT
-        elseif screen.rotation == 270 then
-            translate_0_x, translate_0_y = 0, HEIGHT
-            virtual_w, virtual_h = virtual_h, virtual_w
-        end
-
-        WIDTH = virtual_w
-        HEIGHT = virtual_h
-
-        virtual2pixel = matrix.trans(translate_0_x, translate_0_y)
-                      * matrix.scale(scale_x, scale_y)
-                      * matrix.rotate_deg(screen.rotation)
-        pixel2virtual = -virtual2pixel
-    end
-
-    local function project(x1, y1, x2, y2)
-        x1, y1 = virtual2pixel(x1, y1)
-        x2, y2 = virtual2pixel(x2, y2)
-        return math.floor(math.min(x1, x2)), math.floor(math.min(y1, y2)),
-               math.floor(math.max(x1, x2)), math.floor(math.max(y1, y2))
-    end
-
-    local function unproject(x, y)
-        x, y = pixel2virtual(x, y)
-        return math.floor(x), math.floor(y)
-    end
-
-    local function video(vid, x1, y1, x2, y2, layer, alpha)
-        layer = layer or 1
-        x1, y1, x2, y2 = project(x1, y1, x2, y2)
-        return vid:alpha(alpha):place(
-            x1, y1, x2, y2, screen.rotation
-        ):layer(layer)
-    end
-
-    local function setup()
-        gl.translate(translate_0_x, translate_0_y)
-        gl.scale(scale_x, scale_y)
-        gl.rotate(screen.rotation, 0, 0, 1)
-    end
-
-    return {
-        update = update;
-        unproject = unproject;
-        setup = setup;
-        video = video;
-    }
-end
-local screen = VirtualScreen()
-
-local function trigger_event(event)
-    py.trigger(event)
+local function num(v, default)
+    v = tonumber(v)
+    if v and v > 0 then return v end
+    return default
 end
 
-local function ImageLRU(max_cached)
-    max_cached = max_cached or 10
-    local loaded = {}
-    local function load(file)
-        if #loaded > max_cached then
-            for i = #loaded, 1, -1 do
-                local img = loaded[i]
-                if img.usage == 0 then
-                    img.obj:dispose()
-                end
-                print("disposing", img.file)
-                table.remove(loaded, i)
-                break
-            end
-        end
-        for i, img in ipairs(loaded) do
-            if img.file == file then
-                img.usage = img.usage + 1
-                return img.obj
-            end
-        end
-        local obj = resource.load_image(file:copy())
-        print("loaded", file)
-        table.insert(loaded, 1, {
-            file = file,
-            obj = obj,
-            usage = 1,
-        })
-        return obj
-    end
-    local function release(obj)
-        for i, img in ipairs(loaded) do
-            if img.obj == obj then
-                img.usage = img.usage - 1
-                assert(img.usage >= 0)
-                return
-            end
-        end
-        error "unknown image released"
-    end
-
-    return {
-        load = load,
-        release = release,
-    }
+local function grid_dims()
+    return math.floor(num(config.grid_cols, 3)), math.floor(num(config.grid_rows, 2))
 end
 
-local img_cache = ImageLRU(10)
-
-local function Image(file, on_enter, on_exit)
-    local res
-    local sent_enter = false
-
-    local function draw_res(res, x1, y1, x2, y2, alpha)
-        if scale then
-            local state, width, height = res:state()
-            if width and height then
-                local xoff1, yoff1, xoff2, yoff2 = util.scale_into(x2-x1, y2-y1, width, height)
-                return res:draw(x1+xoff1, y1+yoff1, x1+xoff2, y1+yoff2, alpha or 1)
-            end
-        else
-            return res:draw(x1, y1, x2, y2, alpha or 1)
-        end
-    end
-
-    local effects = {
-        l2r = {
-            enter = function(progress)
-                local xoff = -WIDTH * easing.inOutQuad(1-progress, 0, 1, 1)
-                draw_res(res, 0+xoff, 0, WIDTH+xoff, HEIGHT)
-            end,
-            exit = function(progress)
-                local xoff = WIDTH * easing.inOutQuad(progress, 0, 1, 1)
-                draw_res(res, 0+xoff, 0, WIDTH+xoff, HEIGHT)
-            end,
-        },
-        r2l = {
-            enter = function(progress)
-                local xoff = WIDTH * easing.inOutQuad(1-progress, 0, 1, 1)
-                draw_res(res, 0+xoff, 0, WIDTH+xoff, HEIGHT)
-            end,
-            exit = function(progress)
-                local xoff = -WIDTH * easing.inOutQuad(progress, 0, 1, 1)
-                draw_res(res, 0+xoff, 0, WIDTH+xoff, HEIGHT)
-            end,
-        },
-        t2b = {
-            enter = function(progress)
-                local yoff = -HEIGHT * easing.inOutQuad(1-progress, 0, 1, 1)
-                draw_res(res, 0, 0+yoff, WIDTH, HEIGHT+yoff)
-            end,
-            exit = function(progress)
-                local yoff = HEIGHT * easing.inOutQuad(progress, 0, 1, 1)
-                draw_res(res, 0, 0+yoff, WIDTH, HEIGHT+yoff)
-            end,
-        },
-        b2t = {
-            enter = function(progress)
-                local yoff = HEIGHT * easing.inOutQuad(1-progress, 0, 1, 1)
-                draw_res(res, 0, 0+yoff, WIDTH, HEIGHT+yoff)
-            end,
-            exit = function(progress)
-                local yoff = -HEIGHT * easing.inOutQuad(progress, 0, 1, 1)
-                draw_res(res, 0, 0+yoff, WIDTH, HEIGHT+yoff)
-            end,
-        },
-        fade = {
-            enter = function(progress)
-                draw_res(res, 0, 0, WIDTH, HEIGHT, progress)
-            end,
-            exit = function(progress)
-                draw_res(res, 0, 0, WIDTH, HEIGHT, 1-progress)
-            end,
-        },
-        zoom_out = {
-            enter = function(progress)
-                progress = easing.outQuint(progress, 0, 1, 1)
-                local aspect = WIDTH / HEIGHT
-                local extra = WIDTH / 15 * (1-progress)
-                draw_res(res,
-                    0 - extra*aspect, 0 - extra,
-                    WIDTH + extra*aspect, HEIGHT + extra,
-                    progress
-                )
-            end,
-            exit = function(progress)
-                progress = easing.inQuint(progress, 0, 1, 1)
-                local aspect = WIDTH / HEIGHT
-                local extra = WIDTH / 15 * progress
-                draw_res(res,
-                    0 + extra*aspect, 0 + extra,
-                    WIDTH - extra*aspect, HEIGHT - extra,
-                    1
-                    -- 1 - progress
-                )
-            end,
-        },
-        zoom_in = {
-            enter = function(progress)
-                progress = easing.inQuad(progress, 0, 1, 1)
-                local aspect = WIDTH / HEIGHT
-                local extra = -WIDTH / 10 * (1-progress)
-                draw_res(res,
-                    -extra*aspect, -extra,
-                    WIDTH + extra*aspect, HEIGHT + extra,
-                    progress
-                )
-            end,
-            exit = function(progress)
-                progress = easing.inQuad(progress, 0, 1, 1)
-                local aspect = WIDTH / HEIGHT
-                local extra = -WIDTH / 10 * progress
-                draw_res(res,
-                    extra*aspect, extra,
-                    WIDTH - extra*aspect, HEIGHT - extra,
-                    1 - progress
-                )
-            end,
-        },
-        none = {
-            enter = function(progress)
-                draw_res(res, 0, 0, WIDTH, HEIGHT, 1)
-            end,
-            exit = function(progress, step)
-                if step == 0 then
-                    -- Draw image for one frame. When switching away to
-                    -- videos, those are placed on the screen with a minimal
-                    -- delay within the first frame and not drawing the
-                    -- image might result in a short blank flash.
-                    draw_res(res, 0, 0, WIDTH, HEIGHT, 1)
-                end
-            end,
-        },
-    }
-
-    local function load()
-        res = img_cache.load(file)
-    end
-
-    local function ready()
-        return res and res:state() ~= "loading"
-    end
-
-    local function draw(mode, effect, progress, step)
-        if mode == "enter" and not sent_enter then
-            sent_enter = true
-            trigger_event(on_enter)
-        end
-        if mode == "play" then
-            draw_res(res, 0, 0, WIDTH, HEIGHT)
-        elseif mode == "load" then
-            draw_res(res, 0, 0, WIDTH, HEIGHT) --, .95)
-        else
-            effects[effect][mode](progress, step)
-        end
-    end
-
-    local function unload()
-        img_cache.release(res)
-        trigger_event(on_exit)
-    end
-
-    return {
-        load = load;
-        ready = ready;
-        draw = draw;
-        unload = unload;
-        frame_delay = 2*frame_delay; -- double buffered output
-    }
+local function per_page()
+    local cols, rows = grid_dims()
+    return cols * rows
 end
 
-local function Video(file, on_enter, on_exit)
-    local res
-    local sent_enter = false
-
-    local function draw_res(res, layer, alpha, x1_add, y1_add, x2_add, y2_add)
-        x1_add = x1_add or 0
-        y1_add = y1_add or 0
-        x2_add = x2_add or x1_add
-        y2_add = y2_add or y1_add
-        local x1, y1, x2, y2 = x1_add, y1_add, WIDTH+x2_add, HEIGHT+y2_add
-        local _, width, height = res:state()
-        if width and height then
-            if scale then
-                local xoff1, yoff1, xoff2, yoff2 = util.scale_into(x2-x1, y2-y1, width, height)
-                return screen.video(res, x1+xoff1, y1+yoff1, x1+xoff2, y1+yoff2, layer, alpha)
-            else
-                return screen.video(res, x1, y1, x2, y2, layer, alpha)
-            end
-        end
-    end
-
-    local effects = {
-        l2r = {
-            enter = function(progress)
-                local xoff = -WIDTH * easing.inOutQuad(1-progress, 0, 1, 1)
-                draw_res(res, -1, 1, xoff, 0)
-            end,
-            exit = function(progress)
-                local xoff = WIDTH * easing.inOutQuad(progress, 0, 1, 1)
-                draw_res(res, -2, 1, xoff, 0)
-            end,
-        },
-        r2l = {
-            enter = function(progress)
-                local xoff = WIDTH * easing.inOutQuad(1-progress, 0, 1, 1)
-                draw_res(res, -1, 1, xoff, 0)
-            end,
-            exit = function(progress)
-                local xoff = -WIDTH * easing.inOutQuad(progress, 0, 1, 1)
-                draw_res(res, -2, 1, xoff, 0)
-            end,
-        },
-        t2b = {
-            enter = function(progress)
-                local yoff = -HEIGHT * easing.inOutQuad(1-progress, 0, 1, 1)
-                draw_res(res, -1, 1, 0, yoff)
-            end,
-            exit = function(progress)
-                local yoff = HEIGHT * easing.inOutQuad(progress, 0, 1, 1)
-                draw_res(res, -2, 1, 0, yoff)
-            end,
-        },
-        b2t = {
-            enter = function(progress)
-                local yoff = HEIGHT * easing.inOutQuad(1-progress, 0, 1, 1)
-                draw_res(res, -1, 1, 0, yoff)
-            end,
-            exit = function(progress)
-                local yoff = -HEIGHT * easing.inOutQuad(progress, 0, 1, 1)
-                draw_res(res, -2, 1, 0, yoff)
-            end,
-        },
-        fade = {
-            enter = function(progress)
-                draw_res(res, -1, progress)
-            end,
-            exit = function(progress)
-                draw_res(res, -2, 1-progress)
-            end,
-        },
-        zoom_out = {
-            enter = function(progress)
-                progress = easing.outQuint(progress, 0, 1, 1)
-                local aspect = WIDTH / HEIGHT
-                local extra = WIDTH / 25 * (1-progress)
-                draw_res(res, -1, progress,
-                    -extra*aspect, -extra,
-                     extra*aspect,  extra
-                )
-            end,
-            exit = function(progress)
-                progress = easing.outQuint(progress, 0, 1, 1)
-                local aspect = WIDTH / HEIGHT
-                local extra = WIDTH / 25 * progress
-                draw_res(res, -2, 1-progress,
-                     extra*aspect,  extra,
-                    -extra*aspect, -extra
-                )
-            end,
-        },
-        zoom_in = {
-            enter = function(progress)
-                progress = easing.outQuint(progress, 0, 1, 1)
-                local aspect = WIDTH / HEIGHT
-                local extra = -WIDTH / 25 * (1-progress)
-                draw_res(res, -1, progress,
-                    -extra*aspect, -extra,
-                     extra*aspect,  extra
-                )
-            end,
-            exit = function(progress)
-                progress = easing.outQuint(progress, 0, 1, 1)
-                local aspect = WIDTH / HEIGHT
-                local extra = -WIDTH / 25 * progress
-                draw_res(res, -2, 1-progress,
-                     extra*aspect,  extra,
-                    -extra*aspect, -extra
-                )
-            end,
-        },
-        none = {
-            enter = function(progress, step)
-                draw_res(res, -1, 1)
-            end,
-            exit = function(progress)
-                draw_res(res, -2, 1)
-            end,
-        },
-    }
-
-    local function load()
-        res = resource.load_video{
-            file = file:copy(),
-            raw = true,
-            looped = true,
-            paused = true,
-            audio = audio,
-        }
-    end
-
-    local function ready()
-        return res and res:state() ~= "loading"
-    end
-
-    local function draw(mode, effect, progress, step)
-        if mode == "enter" and not sent_enter then
-            sent_enter = true
-            trigger_event(on_enter)
-        end
-        if mode == "exit" then
-            res:stop()
-        else
-            res:start()
-        end
-        if mode == "play" then
-            draw_res(res, -1, 1)
-        elseif mode == "load" then
-            draw_res(res, -1, 1) -- .95)
-        else
-            effects[effect][mode](progress, step)
-        end
-    end
-
-    local function unload()
-        res:dispose()
-        trigger_event(on_exit)
-    end
-
-    return {
-        load = load;
-        ready = ready;
-        draw = draw;
-        unload = unload;
-        frame_delay = 0;
-    }
+local function asset_name(asset)
+    if type(asset) == "table" then return asset.asset_name end
+    if type(asset) == "string" then return asset end
+    return nil
 end
 
-local function Transition(exit_t, enter_t, exit_effect, enter_effect)
-    local exit_start, exit_end
-    local enter_start, enter_end
-    local enter_step, exit_step
-    local ends
-
-    local function start(t)
-        local max_t = math.max(exit_t, enter_t)
-        ends = t + max_t
-        exit_start = ends - exit_t
-        exit_end = ends
-        enter_start = ends - enter_t
-        enter_end = ends
-        enter_step = 0
-        exit_step = 0
-    end
-
-    local function progress(t, starts, ends)
-        local duration = ends - starts
-        local offset = t - starts
-        local progress = 1.0 / duration * offset
-        return math.max(0, math.min(1, progress))
-    end
-
-    return {
-        start = start;
-        exit_effect = exit_effect;
-        exit_progress = function(t)
-            return progress(t, exit_start, exit_end)
-        end;
-        enter_effect = enter_effect;
-        enter_progress = function(t)
-            return progress(t, enter_start, enter_end)
-        end;
-        completed = function(t)
-            return t >= ends
-        end;
-        enter_step = function()
-            local step = enter_step
-            enter_step = enter_step + 1
-            return step
-        end;
-        exit_step = function()
-            local step = exit_step
-            exit_step = exit_step + 1
-            return step
-        end;
-    }
+-- "fallback.jpg" = pas d'image (tuiles de categorie, bandeau)
+local function has_image(asset)
+    local n = asset_name(asset)
+    return n ~= nil and n ~= "" and n ~= "fallback.jpg"
 end
 
-local function Player()
-    local current, next = Image(resource.open_file "empty.png", "", "")
-    local history = {}
-    local pages_by_uuid = {}
-    local home, page -- home and current page
-    local last_switch = sys.now()
-
-    current.load()
-
-    local function set_pages(new_pages)
-        -- create fallback for unconfigured setup
-        if #new_pages == 0 then
-            new_pages = {{
-                name = "Empty dummy",
-                uuid = "dummy",
-                asset = {
-                    asset_name = "fallback.jpg",
-                    type = "image",
-                },
-                duration = 5,
-                links = {},
-            }}
-        end
-        -- pin assets
-        for i, page in ipairs(new_pages) do
-            page.asset.asset = resource.open_file(page.asset.asset_name)
-        end
-
-        pages_by_uuid = {}
-        for idx, new_page in ipairs(new_pages) do
-            pages_by_uuid[new_page.uuid] = new_page
-        end
-        home = new_pages[1]
-        if page then
-            page = pages_by_uuid[page.uuid]
-        end
-        history = {}
-    end
-
-    local function transition_to_page(page_uuid, effect, on_trigger, time)
-        print("transition init to ", page_uuid, effect, time, #history)
-        if page_uuid == "home" then
-            history = {}
-            page_uuid = home.uuid
-        elseif page_uuid == "back" then
-            table.remove(history) -- discard current item
-            page_uuid = table.remove(history) -- get prev item
-            if not page_uuid then
-                return
-            end
-        end
-        print("page_uuid is ", page_uuid)
-
-        page = pages_by_uuid[page_uuid] or home
-        last_switch = sys.now()
-        history[#history+1] = page.uuid
-
-        if #history > 32 then
-            table.remove(history, 1)
-        end
-
-        return {
-            player = ({
-                image = Image,
-                video = Video,
-            })[page.asset.type](page.asset.asset, page.on_enter, page.on_exit),
-            exit_effect = effect,
-            exit_t = time,
-            enter_effect = effect,
-            enter_t = time,
-            on_trigger = on_trigger,
-        }
-    end
-
-    local white = resource.create_colored_texture(1,1,1,1)
-
-    -- Require removing touch first before accepting the next touch, so
-    -- leaving the finger on the display won't cause a multiple touches.
-    local accept_touch = true
-
-    local function decide_switch()
-        if not page then
-            print "no current page. going back home"
-            return transition_to_page(
-                home.uuid, "zoom_in", "", transition_time
-            )
-        end
-
-        if touch_state.down then
-            if accept_touch then
-                local touch_x, touch_y = touch_state.x, touch_state.y
-                print("touch test", touch_x, touch_y)
-                for i, link in ipairs(page.links) do
-                    if link.type == "touch" and
-                       touch_x > link.options.x1 and touch_x < link.options.x2 and
-                       touch_y > link.options.y1 and touch_y < link.options.y2 
-                    then
-                        local switch = transition_to_page(
-                            link.target_uuid, link.transition,
-                            link.on_trigger, transition_time
-                        )
-                        if switch then
-                            accept_touch = false
-                            return switch
-                        end
-                   end
-                end
-            end
-
-            -- for i, link in ipairs(page.links) do
-            --     white:draw(target.x1, target.y1, target.x2, target.y2, 0.1)
-            -- end
-            -- white:draw(touch_x-30, touch_y-30, touch_x+30, touch_y+30, 0.1)
-        else
-            accept_touch = true
-        end
-
-        for i, link in ipairs(page.links) do
-            if link.type == "gpio" and
-               gpio_state[link.options.pin] == link.options.active_high
-            then
-                return transition_to_page(
-                    link.target_uuid, link.transition,
-                    link.on_trigger, transition_time
-                )
-            end
-
-            if link.type == "timeout" and
-               sys.now() > last_switch + link.options.timeout
-            then
-                return transition_to_page(
-                    link.target_uuid, link.transition,
-                    link.on_trigger, transition_time
-                )
-           end
-       end
-
-       while #keypresses > 0 do
-           local pressed_key = table.remove(keypresses, 1)
-           for i, link in ipairs(page.links) do
-               if link.type == "key" and link.options.key == pressed_key then
-                   return transition_to_page(
-                       link.target_uuid, link.transition,
-                       link.on_trigger, transition_time
-                   )
-               end
-           end
-           print("dropped key input", pressed_key)
-       end
-    end
-
-    local state = "play"
-    local transition
-
-    local function tick()
-        if state == "play" then
-            current.draw "play"
-
-            local switch = decide_switch()
-            if switch then
-                trigger_event(switch.on_trigger)
-                next = switch.player
-                next.load()
-                transition = Transition(
-                    switch.exit_t,
-                    switch.enter_t,
-                    switch.exit_effect,
-                    switch.enter_effect
-                )
-                state = "load_next"
-            end
-        elseif state == "load_next" then
-            if next.ready() then
-                current.draw "play"
-                -- delay by two frames, so the video playback can start without
-                -- affecting the transition
-                transition.start(sys.now() + 2*frame_delay)
-                state = "transition"
-            else
-                current.draw "load"
-            end
-        elseif state == "transition" then
-            local now = sys.now()
-            current.draw("exit",
-                transition.exit_effect, 
-                transition.exit_progress(now+current.frame_delay),
-                transition.exit_step()
-            )
-            next.draw("enter",
-                transition.enter_effect, 
-                transition.enter_progress(now+next.frame_delay),
-                transition.enter_step()
-            )
-            if transition.completed(now) then
-                current.unload()
-                current = next
-                state = "play"
-            end
-        end
-    end
-
-    return {
-        tick = tick;
-        set_pages = set_pages;
-    }
+local function thumb_file(asset)
+    local n = asset_name(asset)
+    if not n then return nil end
+    return thumbs[n] or n
 end
 
-local player = Player()
+local function count_label(n)
+    return n == 1 and "1 offre" or (n .. " offres")
+end
+
+local function add_region(rect, action, arg)
+    local id = #regions + 1
+    regions[id] = {id = id, rect = rect}
+    actions[id] = {action, arg}
+end
+
+---------------------------------------------------------------- repos
+
+local function slide_valid(item)
+    return item and (item.kind == "welcome" or model.offer_by_id[item.offer.id] ~= nil)
+end
+
+-- Apres un changement de modele : nouvel element a venir, et passage
+-- immediat au suivant si l'element affiche n'existe plus.
+local function slide_refresh()
+    if not slide.cur then return end
+    slide.nxt = queue:next()
+    if not slide_valid(slide.cur) or slide.cur.kind == "welcome" then
+        slide.started = -math.huge
+    end
+end
+
+local function slide_file(item)
+    if item and item.kind ~= "welcome" then return asset_name(item.offer.asset) end
+    return nil
+end
+
+local function slide_ready(item)
+    local file = slide_file(item)
+    if not file then return true end
+    return images.ready(file) ~= nil or images.failed(file)
+end
+
+local function draw_slide(item, alpha)
+    local box = Z.idle
+    if item.kind == "welcome" then
+        ui.text_center({0, 300, 1920, 450}, "Nos offres d'occasion", 110, C.white, alpha)
+        if config.banner_name and config.banner_name ~= "" then
+            ui.text_center({0, 470, 1920, 560}, config.banner_name, 60, C.white, alpha)
+        end
+        return
+    end
+    local o = item.offer
+    if item.kind == "info" then
+        ui.image(images, asset_name(o.asset), box, alpha, nil, box[3] - box[1], box[4] - box[2])
+        return
+    end
+    local file = asset_name(o.asset)
+    if not images.ready(file) and images.ready(thumb_file(o.asset)) then
+        file = thumb_file(o.asset)
+    end
+    ui.image(images, file, box, alpha, o.code)
+    if o.code and o.code ~= "" then
+        ui.tag(1900, 20, o.code, 70, C.dark, C.white, "right", alpha)
+    end
+    if o.is_new then
+        ui.tag(20, 20, "Nouveau", 60, C.new, C.white, "left", alpha)
+    end
+end
+
+local function draw_idle(now)
+    if not slide.cur then
+        slide.prev = nil
+        slide.cur = queue:next()
+        slide.nxt = queue:next()
+        slide.started, slide.fade_start = now, now
+    end
+    local dur = num(config.idle_duration, 8)
+    local elapsed = now - slide.started
+    if elapsed >= dur and (slide_ready(slide.nxt) or elapsed >= dur + IDLE_WAIT_MAX) then
+        slide.prev, slide.cur, slide.nxt = slide.cur, slide.nxt, queue:next()
+        slide.started, slide.fade_start = now, now
+    end
+    -- precharge de l'element suivant
+    local nf = slide_file(slide.nxt)
+    if nf then images.get(nf) end
+
+    ui.rect(Z.idle, C.black)
+    local p = math.min(1, math.max(0, (now - slide.fade_start) / FADE))
+    if slide.prev and p < 1 then
+        draw_slide(slide.prev, 1 - p)
+    else
+        slide.prev = nil
+    end
+    draw_slide(slide.cur, p)
+
+    ui.rect({0, 890, 1920, 980}, C.dark, 0.8)
+    ui.text_center({0, 890, 1920, 980}, "Touchez l'écran pour découvrir nos offres", 50, C.white)
+end
+
+---------------------------------------------------------------- modele
+
+local function ensure_app()
+    local opts = {
+        per_page = per_page(),
+        idle_timeout = num(config.idle_timeout, 90),
+        selection_max = math.floor(num(config.selection_max, 12)),
+    }
+    local key = opts.per_page .. "/" .. opts.idle_timeout .. "/" .. opts.selection_max
+    if key ~= app_key then
+        app_key = key
+        a = app.new(opts)
+    end
+end
+
+local function rebuild()
+    model = catalog.build(config, clock)
+    model_key = tostring(clock.valid) .. "/" .. clock.today
+    a:set_model(model)
+    queue:set_content(model.idle_offers, model.info_pages, math.floor(num(config.info_every, 5)))
+    slide_refresh()
+end
+
+---------------------------------------------------------------- en-tete, fleches
+
+local function draw_header(title, page_text, back)
+    ui.rect(Z.header, C.dark)
+    if back then
+        local r = {15, 12, 345, 88}
+        ui.button(r, "◀ Sommaire", 40, C.button)
+        add_region({0, 0, 360, 100}, "home")
+    end
+    ui.text_center({370, 0, 1250, 100}, title or "", 52, C.white)
+    if page_text then
+        local size = 36
+        local w = ui.font:width(page_text, size)
+        ui.text(1480 - w, 50 - size / 2, page_text, size, C.white)
+    end
+    local sel = {1500, 12, 1905, 88}
+    ui.button(sel, "Ma sélection (" .. a.selection:count() .. ")", 40, C.accent)
+    add_region({1490, 0, 1920, 100}, "show_selection")
+end
+
+local function draw_arrow(r, glyph, action)
+    ui.rect(r, C.dark, 0.12)
+    ui.text_center(r, glyph, 90, C.text)
+    add_region(r, action)
+end
+
+local function draw_side_arrows(page, pages, prev_action, next_action)
+    if page > 1 then
+        draw_arrow({0, 100, ARROW_W, 980}, "◀", prev_action)
+    end
+    if page < pages then
+        draw_arrow({1920 - ARROW_W, 100, 1920, 980}, "▶", next_action)
+    end
+end
+
+---------------------------------------------------------------- vignettes
+
+local function draw_offer_tile(o, r)
+    ui.rect(r, C.tile)
+    ui.image(images, thumb_file(o.asset), r, 1, o.code)
+    if o.code and o.code ~= "" then
+        ui.tag(r[3] - 8, r[2] + 8, o.code, 34, C.dark, C.white, "right")
+    end
+    if o.is_new then
+        ui.tag(r[1] + 8, r[2] + 8, "Nouveau", 30, C.new, C.white, "left")
+    end
+end
+
+local function draw_category_tile(cat, r, index)
+    local strip = {r[1], r[4] - 70, r[3], r[4]}
+    if has_image(cat.tile) then
+        ui.rect(r, C.dark)
+        ui.image(images, thumb_file(cat.tile), r, 1, nil, r[3] - r[1], r[4] - r[2])
+    else
+        local colors = ui.TILE_COLORS
+        ui.rect(r, colors[(index - 1) % #colors + 1])
+        ui.text_center({r[1], r[2], r[3], strip[2]}, cat.name or "", 64, C.white)
+    end
+    ui.rect(strip, C.dark, 0.8)
+    ui.text_center(strip, (cat.name or "") .. " · " .. count_label(cat.count), 36, C.white)
+end
+
+---------------------------------------------------------------- ecrans
+
+local function draw_summary()
+    local s = a.state
+    local pages = layout.pages(#model.summary, SUMMARY_PER_PAGE)
+    local tiles = layout.page_slice(model.summary, SUMMARY_PER_PAGE, s.summary_page)
+    if #tiles == 0 then
+        ui.text_center(Z.content, "Aucune offre pour le moment", 60, C.text)
+    end
+    local rects = layout.summary_grid(#tiles, GRID_BOX)
+    for i, cat in ipairs(tiles) do
+        local index = (s.summary_page - 1) * SUMMARY_PER_PAGE + i
+        draw_category_tile(cat, rects[i], index)
+        add_region(rects[i], "open_category", cat.id)
+    end
+    draw_side_arrows(s.summary_page, pages, "summary_prev", "summary_next")
+    local page_text
+    if pages > 1 then page_text = "Page " .. s.summary_page .. " / " .. pages end
+    draw_header("Nos offres d'occasion", page_text, false)
+end
+
+local function draw_grid()
+    local s = a.state
+    local list = model.by_category[s.category] or {}
+    local pp = per_page()
+    local pages = layout.pages(#list, pp)
+    local cols, rows = grid_dims()
+    local cells = layout.grid(cols, rows, GRID_BOX)
+    for i, o in ipairs(layout.page_slice(list, pp, s.page)) do
+        draw_offer_tile(o, cells[i])
+        add_region(cells[i], "open_offer", o.id)
+    end
+    -- precharge des vignettes des pages voisines
+    for _, p in ipairs({s.page - 1, s.page + 1}) do
+        for _, o in ipairs(layout.page_slice(list, pp, p)) do
+            images.get(thumb_file(o.asset))
+        end
+    end
+    draw_side_arrows(s.page, pages, "prev_page", "next_page")
+    draw_header(cat_names[s.category], "Page " .. s.page .. " / " .. pages, true)
+end
+
+local function draw_zoom()
+    local s = a.state
+    local o = model.offer_by_id[s.offer]
+    local list = model.by_category[s.category] or {}
+    draw_header(cat_names[s.category], nil, true)
+    if not o then return end
+    local index
+    for i, item in ipairs(list) do
+        if item.id == o.id then index = i end
+    end
+
+    local full = asset_name(o.asset)
+    if images.ready(full) or not images.ready(thumb_file(o.asset)) then
+        ui.image(images, full, ZOOM_IMG, 1, o.code)
+    else
+        ui.image(images, thumb_file(o.asset), ZOOM_IMG, 1, o.code)
+    end
+
+    if index and index > 1 then
+        draw_arrow({0, 100, ARROW_W, 980}, "◀", "prev_offer")
+    end
+    if index and index < #list then
+        draw_arrow(ZOOM_NEXT, "▶", "next_offer")
+    end
+
+    local x1, x2 = ZOOM_PANEL_X1, ZOOM_PANEL_X2
+    ui.text_center({x1, 140, x2, 280}, o.code or "", 110, C.text)
+    if o.is_new then
+        local w = ui.font:width("Nouveau", 40) + 28
+        ui.tag(x1 + ((x2 - x1) - w) / 2, 300, "Nouveau", 40, C.new, C.white, "left")
+    end
+
+    local sel = a.selection
+    local label, bg
+    if sel:has(o.id) then
+        label, bg = "Retirer de ma sélection", C.button
+    elseif sel:count() >= sel.max then
+        label, bg = "Sélection pleine (" .. sel.max .. ")", C.grey
+    else
+        label, bg = "♡ Ajouter à ma sélection", C.accent
+    end
+    local toggle = {x1, 430, x2, 550}
+    ui.button(toggle, label, 36, bg)
+    add_region(toggle, "toggle_selection", o.id)
+
+    local close = {x1, 830, x2, 950}
+    ui.button(close, "✕ Fermer", 40, C.button)
+    add_region(close, "close_offer")
+end
+
+local function draw_selection()
+    local ids = a.selection:ids()
+    local max = a.selection.max
+    local rows = math.max(3, math.ceil(max / 4))
+    local cells = layout.grid(4, rows, SEL_BOX)
+    if #ids == 0 then
+        ui.text_center(Z.content, "Votre sélection est vide", 60, C.text)
+    end
+    for i, id in ipairs(ids) do
+        local o = model.offer_by_id[id]
+        local r = cells[i]
+        if o and r then
+            draw_offer_tile(o, r)
+            add_region(r, "open_offer", id)
+            local btn = {r[1], r[4] - 56, r[3], r[4]}
+            ui.button(btn, "Retirer", 32, C.button)
+            add_region(btn, "toggle_selection", id)
+        end
+    end
+    ui.text(SEL_BAR[1] + 20, SEL_BAR[2] + 18, "Montrez cet écran à un vendeur du SAV", 46, C.text)
+    if #ids > 0 then
+        local clear = {SEL_BAR[3] - 300, SEL_BAR[2], SEL_BAR[3], SEL_BAR[4]}
+        ui.button(clear, "Vider", 40, C.button)
+        add_region(clear, "clear_selection")
+    end
+    draw_header("Ma sélection", nil, true)
+end
+
+---------------------------------------------------------------- bandeau
+
+local function draw_banner(now)
+    local b = Z.banner
+    ui.rect(b, C.dark)
+    if config.banner_mode == "image" and has_image(config.banner_image) then
+        ui.image(images, asset_name(config.banner_image), b, 1, nil, b[3] - b[1], b[4] - b[2])
+        return
+    end
+    local x = 20
+    if has_image(config.banner_logo) then
+        local img, w, h = images.ready(asset_name(config.banner_logo))
+        if img then
+            local x1, y1, x2, y2 = layout.fit(w, h, {20, b[2] + 10, 320, b[4] - 10})
+            img:draw(x1, y1, x2, y2)
+            x = x2 + 25
+        end
+    end
+    local name = config.banner_name or ""
+    if name ~= "" then
+        ui.text(x, b[2] + 30, name, 40, C.white)
+        x = x + ui.font:width(name, 40) + 40
+    end
+    local right = 1900
+    if clock.valid and clock.hhmm ~= "" then
+        local size = 52
+        local w = ui.font:width(clock.hhmm, size)
+        right = 1900 - w
+        ui.text(right, b[2] + 50 - size / 2, clock.hhmm, size, C.white)
+        right = right - 30
+    end
+    local msgs = {}
+    for _, m in ipairs(config.banner_messages or {}) do
+        if type(m) == "table" and m.text and m.text ~= "" then msgs[#msgs + 1] = m.text end
+    end
+    if #msgs > 0 and right > x then
+        local msg = msgs[math.floor(now / BANNER_PERIOD) % #msgs + 1]
+        ui.text_center({x, b[2], right, b[4]}, msg, 40, C.white)
+    end
+end
+
+---------------------------------------------------------------- contacts
+
+local SWIPES = {
+    summary = {left = "summary_next", right = "summary_prev"},
+    grid = {left = "next_page", right = "prev_page"},
+    zoom = {left = "next_offer", right = "prev_offer"},
+}
+
+local function dispatch(ev, now)
+    if ev.type == "tap" then
+        local id = layout.hit(regions, ev.x, ev.y)
+        if id then
+            a:action(actions[id][1], actions[id][2], now)
+            return
+        end
+    elseif ev.type == "swipe" then
+        local map = SWIPES[a.state.screen]
+        if map then
+            a:action(map[ev.dir], nil, now)
+            return
+        end
+    end
+    a:action("touch", nil, now)
+end
+
+local function on_touch(t)
+    if clock.night then
+        touch_down = false
+        g = gesture.new{threshold = 40}
+        return
+    end
+    local now = sys.now()
+    local x, y = screen.unproject(t.x or 0, t.y or 0)
+    local was_down = touch_down
+    touch_down = t.down and true or false
+    local ev = g:update(touch_down, x, y)
+    if a.state.screen == "idle" then
+        -- au repos, tout contact relache ouvre le sommaire
+        if was_down and not touch_down then a:action("touch", nil, now) end
+        return
+    end
+    if ev then
+        dispatch(ev, now)
+    elseif was_down and not touch_down then
+        a:action("touch", nil, now)
+    end
+end
 
 util.data_mapper{
     ["event/touch"] = function(raw)
-        touch_state = json.decode(raw)
-        -- coordinates are native screen coordinates and
-        -- must be unprojected to the virtual screen space.
-        touch_state.x, touch_state.y = screen.unproject(
-            touch_state.x, touch_state.y
-        )
+        on_touch(json.decode(raw))
     end,
-    ["event/gpio"] = function(raw)
-        local gpio_event = json.decode(raw)
-        gpio_state[gpio_event.pin] = gpio_event.high
-    end,
-    ["event/keyboard"] = function(raw)
-        local key_event = json.decode(raw)
-        if key_event.action == "down" then
-            keypresses[#keypresses+1] = key_event.key
+    ["clock"] = function(raw)
+        local c = json.decode(raw)
+        clock = {
+            valid = c.valid and true or false,
+            today = c.today or "",
+            hhmm = c.hhmm or "",
+            night = c.night and true or false,
+        }
+        if have_config and tostring(clock.valid) .. "/" .. clock.today ~= model_key then
+            rebuild()
         end
     end,
 }
 
-util.json_watch("config.json", function(config)
-    local w, h = unpack(config.resolution)
-    screen.update{
-        rotation = config.rotation,
-        res_x = w,
-        res_y = h,
-    }
-    audio = config.audio
-    scale = config.scale
-    transition_time = config.transition_time
-    player.set_pages(config.pages)
+util.json_watch("thumbs.json", function(t)
+    if type(t) ~= "table" then t = {} end
+    local keys = {}
+    for k, v in pairs(t) do keys[#keys + 1] = tostring(k) .. "=" .. tostring(v) end
+    table.sort(keys)
+    local key = table.concat(keys, "\n")
+    if key == thumbs_key then return end -- fichier reecrit a l'identique
+    thumbs_key, thumbs = key, t
+    images.flush()
 end)
 
+util.json_watch("config.json", function(c)
+    config = c
+    have_config = true
+    cat_names = {}
+    for _, cat in ipairs(c.categories or {}) do cat_names[cat.id] = cat.name end
+    ensure_app()
+    rebuild()
+end)
+
+---------------------------------------------------------------- rendu
+
 function node.render()
+    local now = sys.now()
+    gl.clear(0, 0, 0, 1)
+    regions, actions = {}, {}
+    if clock.night then
+        -- ecran noir ; la borne repart du repos le lendemain
+        if a.state.screen ~= "idle" then a:to_idle() end
+        slide.cur = nil
+        images.end_frame()
+        return
+    end
     screen.setup()
-    player.tick()
+    a:tick(now)
+    local scr = a.state.screen
+    if scr == "idle" and last_screen ~= "idle" then slide.cur = nil end
+    last_screen = scr
+
+    if scr == "idle" then
+        draw_idle(now)
+    else
+        ui.rect(Z.content, C.light)
+        if scr == "summary" then
+            draw_summary()
+        elseif scr == "grid" then
+            draw_grid()
+        elseif scr == "zoom" then
+            draw_zoom()
+        elseif scr == "selection" then
+            draw_selection()
+        end
+    end
+    draw_banner(now)
+    images.end_frame()
 end
