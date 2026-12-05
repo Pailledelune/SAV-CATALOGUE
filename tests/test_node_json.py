@@ -43,3 +43,9 @@ def test_package_desc():
     assert load("package.json")["desc"] == (
         u"Borne tactile catalogue des produits d'occasion du SAV "
         u"(basée sur le Touch Player d'info-beamer)")
+
+
+def test_control_ui_declared_and_present():
+    meta = json.load(open(os.path.join(ROOT, "node.json"), encoding="utf-8"))
+    assert meta["control_ui"] == "control.html"
+    assert os.path.exists(os.path.join(ROOT, "control.html"))

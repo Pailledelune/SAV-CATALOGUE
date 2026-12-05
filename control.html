@@ -1,0 +1,73 @@
+<!DOCTYPE html>
+<html>
+  <head>
+    <meta charset="UTF-8">
+    <style>
+      #screen {
+        position: relative;
+        width: 480px;
+        height: 270px;
+        border: 3px solid black;
+        background-color: white;
+        cursor: crosshair;
+        user-select: none;
+      }
+      /* reperes : en-tete (0-100), contenu (100-980), bandeau (980-1080) sur 1920x1080 */
+      #screen .zone {
+        position: absolute;
+        left: 0;
+        right: 0;
+        background-color: #ddd;
+        font: 11px sans-serif;
+        color: #555;
+        text-align: center;
+        pointer-events: none;
+      }
+      #header { top: 0; height: 25px; line-height: 25px; }
+      #banner { bottom: 0; height: 25px; line-height: 25px; }
+    </style>
+  </head>
+  <body>
+    <!-- Provides the interface to info-beamer hosted -->
+    <script src="hosted.js"></script>
+
+    <p>Télécommande : cliquez sur l'écran ci-dessous pour toucher la borne
+       au même endroit. Cliquez-glissez pour faire glisser (changer de page).</p>
+    <div id='screen'>
+      <div class='zone' id='header'>en-tête</div>
+      <div class='zone' id='banner'>bandeau</div>
+    </div>
+
+    <script>
+      ib.setDefaultStyle();
+
+      var SCALE = 1920 / 480;
+      var screen = document.getElementById('screen');
+      var pressed = false;
+
+      function position(evt) {
+        var r = screen.getBoundingClientRect();
+        var x = Math.max(0, Math.min(479, evt.clientX - r.left - screen.clientLeft));
+        var y = Math.max(0, Math.min(269, evt.clientY - r.top - screen.clientTop));
+        return {x: Math.round(x * SCALE), y: Math.round(y * SCALE)};
+      }
+
+      function send(down, p) {
+        // "virtual" : coordonnees deja en 1920x1080, independantes de l'ecran branche
+        ib.sendCommand("event/touch", {down: down, x: p.x, y: p.y, virtual: true});
+      }
+
+      screen.addEventListener('mousedown', function(evt) {
+        evt.preventDefault();
+        pressed = true;
+        send(true, position(evt));
+      });
+
+      document.addEventListener('mouseup', function(evt) {
+        if (!pressed) return;
+        pressed = false;
+        send(false, position(evt));
+      });
+    </script>
+  </body>
+</html>

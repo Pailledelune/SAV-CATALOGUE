@@ -7,6 +7,7 @@ from evdev import ecodes, InputDevice, list_devices
 from evdev.events import KeyEvent
 from hosted import node, config, device as ibdevice
 from hosted.p2p import PeerGroup
+from pointer import InputState
 
 config.restart_on_update()
 
@@ -70,12 +71,9 @@ class TouchPeers(PeerGroup):
 class TouchMonitor(object):
     def __init__(self, touch_peers):
         self._touch_peers = touch_peers
-        self._touch_state = dict(
-            down = False,
-            x = 0,
-            y = 0,
-        )
         self._screen_w, self._screen_h = ibdevice.screen_resolution
+        # ecran tactile (positions absolues) ou souris (deplacements relatifs)
+        self._input = InputState(self._screen_w, self._screen_h)
         self._usb_devices = {}
 
     def update_devices(self):
@@ -102,21 +100,36 @@ class TouchMonitor(object):
             value_range = vmax - vmin
             return int(float(screen) / value_range * (value - vmin))
         if event.type == ecodes.EV_KEY and event.code in (ecodes.BTN_TOUCH, ecodes.BTN_MOUSE, ecodes.BTN_LEFT):
-            self._touch_state['down'] = event.value != 0
+            # value 2 = repetition (maintien) : ignoree
+            if event.value in (0, 1):
+                for msg in self._input.button(event.value == 1):
+                    self._send_touch(msg)
         if event.type == ecodes.EV_ABS:
             info = usb_device.capabilities(verbose=False)
             abs_infos = dict(info[ecodes.EV_ABS])
             if event.code == ecodes.ABS_X:
-                self._touch_state['x'] = scale(
+                self._input.abs_xy(x=scale(
                     event.value, abs_infos.get(ecodes.ABS_X), self._screen_w
-                )
+                ))
             if event.code == ecodes.ABS_Y:
-                self._touch_state['y'] = scale(
+                self._input.abs_xy(y=scale(
                     event.value, abs_infos.get(ecodes.ABS_Y), self._screen_h
-                )
+                ))
+        if event.type == ecodes.EV_REL:
+            if event.code == ecodes.REL_X:
+                self._input.rel(dx=event.value)
+            if event.code == ecodes.REL_Y:
+                self._input.rel(dy=event.value)
         if event.type == ecodes.EV_KEY and event.code in ecodes.KEY:
+            name = ecodes.KEY[event.code]
+            if isinstance(name, list):
+                # codes a plusieurs noms (ex. BTN_LEFT / BTN_MOUSE)
+                name = name[0]
+            if not name.startswith("KEY_") or event.value not in (0, 1, 2):
+                # boutons de souris / tactile : deja traites ci-dessus
+                return
             self._touch_peers.broadcast_node_message('/event/keyboard', dict(
-                key = ecodes.KEY[event.code].replace("KEY_", "").lower(),
+                key = name.replace("KEY_", "").lower(),
                 action = {
                     KeyEvent.key_up: "up",
                     KeyEvent.key_down: "down",
@@ -135,7 +148,10 @@ class TouchMonitor(object):
                 except IOError:
                     # device disconnected
                     pass
-            self._touch_peers.broadcast_node_message('/event/touch', self._touch_state)
+            self._send_touch(self._input.flush())
+
+    def _send_touch(self, state):
+        self._touch_peers.broadcast_node_message('/event/touch', state)
 
 
 def run_in_thread(fn):

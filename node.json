@@ -1,6 +1,7 @@
 {
     "name": "Borne SAV",
     "custom_ui": "config.html",
+    "control_ui": "control.html",
     "permissions": {
         "input": "Might need access to input devices",
         "network": "Needs network access for synchronization across devices"

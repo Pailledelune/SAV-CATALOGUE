@@ -456,6 +456,17 @@ local function dispatch(ev, now)
     a:action("touch", nil, now)
 end
 
+-- curseur affiche quand la derniere entree vient d'une souris
+local CURSOR_HIDE_AFTER = 30
+local pointer = {mouse = false, x = 0, y = 0, at = -math.huge}
+
+local function draw_cursor(now)
+    if not pointer.mouse or now - pointer.at > CURSOR_HIDE_AFTER then return end
+    local x, y = pointer.x, pointer.y
+    ui.rect({x - 2, y - 2, x + 18, y + 18}, C.dark)
+    ui.rect({x, y, x + 16, y + 16}, C.white)
+end
+
 local function on_touch(t)
     if clock.night then
         touch_down = false
@@ -463,7 +474,18 @@ local function on_touch(t)
         return
     end
     local now = sys.now()
-    local x, y = screen.unproject(t.x or 0, t.y or 0)
+    local x, y
+    if t.virtual then
+        -- telecommande du tableau de bord : deja en coordonnees 1920x1080
+        x, y = t.x or 0, t.y or 0
+    else
+        x, y = screen.unproject(t.x or 0, t.y or 0)
+    end
+    pointer.mouse = t.mouse and true or false
+    if pointer.mouse and (x ~= pointer.x or y ~= pointer.y or t.down) then
+        pointer.at = now
+    end
+    pointer.x, pointer.y = x, y
     local was_down = touch_down
     touch_down = t.down and true or false
     local ev = g:update(touch_down, x, y)
@@ -553,5 +575,6 @@ function node.render()
         end
     end
     draw_banner(now, scr == "idle")
+    draw_cursor(now)
     images.end_frame()
 end
