@@ -151,3 +151,15 @@ def test_info_category_on_summary_when_checked(lua):
     assert m["summary"][1]["count"] == 2
     assert ids(m["info_by_category"]["i"]) == ["p1", "p2"]
     assert "i" not in m["by_category"]
+
+
+def test_summary_split_regular_and_specials(lua):
+    cats = [cat("c1"), cat("i", kind="info", on_summary=True), cat("c2")]
+    offers = [offer("a", "c1", added="2026-12-05"), offer("b", "c2"),
+              offer("p", "i", code="")]
+    m = build(lua, cats, offers)
+    assert [s["id"] for s in m["summary_regular"]] == ["c1", "c2"]
+    assert [s["id"] for s in m["summary_special"]] == [NEW, "i"]
+    m = build(lua, cats, offers, summary_specials_bottom=False)
+    assert [s["id"] for s in m["summary_regular"]] == [NEW, "c1", "i", "c2"]
+    assert m.get("summary_special", {}) in ({}, [])

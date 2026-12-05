@@ -18,8 +18,8 @@ Une offre = une seule image, au format **1440×1080 (4:3)**. Une image d'un autr
 
 Options d'une offre :
 - **Retirer automatiquement le** : à partir de cette date, l'offre n'est plus affichée.
-- Le badge **« Nouveau »** s'affiche automatiquement pendant 7 jours après l'ajout (durée réglable).
-- Pendant cette même durée, l'offre apparaît **aussi** dans la catégorie automatique **« NOUVEAUTÉS »**, placée en tête du sommaire (la plus récente d'abord). Elle en sort seule à la fin du délai et reste dans sa propre catégorie. Réglages : onglet *Réglages*, rubrique *Nouveautés* (durée, nom, affichage ou non ; 0 jour = désactivé).
+- Le badge **« Nouveau »** s'affiche automatiquement pendant 7 jours après l'ajout (durée réglable). Son texte se change dans *Réglages*, « Texte du badge ».
+- Pendant cette même durée, l'offre apparaît **aussi** dans la catégorie automatique **« NOUVEAUTÉS »**, placée en bas au centre du sommaire (la plus récente d'abord). Elle en sort seule à la fin du délai et reste dans sa propre catégorie. Réglages : onglet *Réglages*, rubrique *Nouveautés* (durée, nom, affichage ou non ; 0 jour = désactivé).
 
 Les codes sont attribués une seule fois : un code d'une offre retirée n'est **jamais réutilisé**.
 
@@ -57,7 +57,7 @@ Taille d'affichage réelle sur l'écran 1920×1080 :
 | Bandeau en image | **1920×100** | 1920×100 |
 | Logo du bandeau | hauteur **80 px**, largeur ≤ 300 px | 80 px de haut maximum |
 
-Le sommaire affiche **24 catégories par page** (6 colonnes × 4 rangées) ; au-delà, une page suivante s'ajoute (flèches ou glisser). La tuile garde **toujours la même taille** ; s'il y a moins de 24 catégories, les tuiles sont centrées. Les **88 px du bas** du modèle (44 px à l'écran) sont couverts par la bande blanche du nom : garder le sujet au-dessus. Une image d'un autre format remplit quand même la case, recadrée au centre.
+Le sommaire affiche **24 catégories par page** (6 colonnes × 4 rangées). Par défaut, **NOUVEAUTÉS** et les pages d'informations (Infos SAV) sont placées **en bas au centre, sur la 4e rangée** ; les autres catégories remplissent les rangées depuis le haut (réglable dans *Réglages*, « Sommaire »). Chaque tuile affiche le nom suivi de la quantité entre parenthèses, ex. « Téléviseurs (3) ». Au-delà de 24 tuiles, une page suivante s'ajoute (flèches ou glisser). La tuile garde **toujours la même taille** ; s'il y a moins de 24 catégories, les tuiles sont centrées. Les **88 px du bas** du modèle (44 px à l'écran) sont couverts par la bande blanche du nom : garder le sujet au-dessus. Une image d'un autre format remplit quand même la case, recadrée au centre.
 
 ### Bandeau du bas
 

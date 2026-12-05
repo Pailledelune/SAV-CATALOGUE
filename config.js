@@ -526,8 +526,8 @@ Vue.component('settings-tab', {
       </div>
       <h3>Nouveautés</h3>
       <p class='help-block'>
-        Les offres ajoutées depuis moins de {{config.new_days}} jour(s) portent le badge « Nouveau »
-        et apparaissent aussi dans une catégorie automatique, en tête du sommaire.
+        Les offres ajoutées depuis moins de {{config.new_days}} jour(s) portent le badge
+        « {{config.new_badge_text || 'Nouveau'}} » et apparaissent aussi dans une catégorie automatique.
         Elles en sortent seules une fois ce délai passé (0 = désactivé).
       </p>
       <div class='row'>
@@ -544,6 +544,20 @@ Vue.component('settings-tab', {
             :value='config.new_category_name' :disabled='config.new_category === false'
             @change='set_value("new_category_name", $event.target.value.trim() || "NOUVEAUTÉS")'>
         </div>
+        <div class='col-xs-4 form-group'>
+          <label>Texte du badge</label>
+          <input type='text' class='form-control' maxlength='20' placeholder='Nouveau'
+            :value='config.new_badge_text'
+            @change='set_value("new_badge_text", $event.target.value.trim() || "Nouveau")'>
+        </div>
+      </div>
+      <h3>Sommaire</h3>
+      <div class='checkbox'>
+        <label>
+          <input type='checkbox' :checked='config.summary_specials_bottom !== false'
+            @change='set_value("summary_specials_bottom", $event.target.checked)'>
+          Placer la catégorie des nouveautés et les pages d'informations en bas au centre (4e rangée)
+        </label>
       </div>
       <h3>Horaires d'ouverture</h3>
       <p class='help-block'>En dehors de ces horaires, la borne passe en mode nuit (écran noir).</p>

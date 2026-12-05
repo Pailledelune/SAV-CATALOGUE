@@ -67,3 +67,11 @@ def test_header_title_option():
     opts = {o["name"]: o for o in load("node.json")["options"]}
     assert opts["header_title"]["type"] == "string"
     assert opts["header_title"]["default"] == "Nos offres d'occasion"
+
+
+def test_new_badge_and_summary_placement_options():
+    opts = {o["name"]: o for o in load("node.json")["options"]}
+    assert opts["new_badge_text"]["type"] == "string"
+    assert opts["new_badge_text"]["default"] == "Nouveau"
+    assert opts["summary_specials_bottom"]["type"] == "boolean"
+    assert opts["summary_specials_bottom"]["default"] is True

@@ -89,3 +89,10 @@ def test_new_category_settings_saved(editor):
 def test_header_title_saved(editor):
     commit(editor, "set_config", {"key": "header_title", "val": "Occasions SAV"})
     assert saved(editor)["header_title"] == "Occasions SAV"
+
+
+def test_badge_and_placement_settings_saved(editor):
+    commit(editor, "set_config", {"key": "new_badge_text", "val": "Arrivage"})
+    commit(editor, "set_config", {"key": "summary_specials_bottom", "val": False})
+    cfg = saved(editor)
+    assert cfg["new_badge_text"] == "Arrivage" and cfg["summary_specials_bottom"] is False

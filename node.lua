@@ -14,7 +14,6 @@ local ui = require "ui"
 local C = ui.C
 local Z = layout.ZONES
 
-local SUMMARY_PER_PAGE = layout.SUMMARY_PER_PAGE
 local TILE_STRIP_H = 44     -- bande du nom en bas des tuiles du sommaire
 local FADE = 0.5            -- fondu entre elements du repos (s)
 local IDLE_WAIT_MAX = 3     -- attente max d'une image du repos pas prete (s)
@@ -91,9 +90,11 @@ local function thumb_file(asset)
     return thumbs[n] or n
 end
 
-local function count_label(n, kind)
-    local word = kind == "info" and "page" or "offre"
-    return n == 1 and ("1 " .. word) or (n .. " " .. word .. "s")
+-- texte du badge des nouveautes (modifiable dans les reglages)
+local function badge_text()
+    local t = config.new_badge_text
+    if type(t) ~= "string" or t == "" then return "Nouveau" end
+    return t
 end
 
 local function add_region(rect, action, arg)
@@ -171,7 +172,7 @@ local function draw_slide(item, alpha)
         ui.tag(1900, 20, o.code, band_tag_size(o.code), C.dark, C.white, "right", alpha)
     end
     if o.is_new then
-        ui.tag(20, 20, "Nouveau", band_tag_size("Nouveau"), C.new, C.white, "left", alpha)
+        ui.tag(20, 20, badge_text(), band_tag_size(badge_text()), C.new, C.white, "left", alpha)
     end
 end
 
@@ -269,7 +270,7 @@ local function draw_offer_tile(o, r)
         ui.tag(r[3] - 8, r[2] + 8, o.code, 34, C.dark, C.white, "right")
     end
     if o.is_new then
-        ui.tag(r[1] + 8, r[2] + 8, "Nouveau", 30, C.new, C.white, "left")
+        ui.tag(r[1] + 8, r[2] + 8, badge_text(), 30, C.new, C.white, "left")
     end
 end
 
@@ -285,23 +286,25 @@ local function draw_category_tile(cat, r, index)
         ui.text_center({r[1], r[2], r[3], strip[2]}, cat.name or "", 40, C.white)
     end
     ui.rect(strip, C.white)
-    ui.text_center(strip, (cat.name or "") .. " · " .. count_label(cat.count, cat.kind), 24, C.text)
+    ui.text_center(strip, (cat.name or "") .. " (" .. (cat.count or 0) .. ")", 24, C.text)
 end
 
 ---------------------------------------------------------------- ecrans
 
 local function draw_summary()
     local s = a.state
-    local pages = layout.pages(#model.summary, SUMMARY_PER_PAGE)
-    local tiles = layout.page_slice(model.summary, SUMMARY_PER_PAGE, s.summary_page)
-    if #tiles == 0 then
+    local regular, special = model.summary_regular or model.summary, model.summary_special or {}
+    local pages = layout.summary_pages(#regular, #special)
+    local placed = layout.summary_layout(regular, special, s.summary_page, GRID_BOX)
+    if #placed == 0 then
         ui.text_center(Z.content, "Aucune offre pour le moment", 60, C.text)
     end
-    local rects = layout.summary_grid(#tiles, GRID_BOX)
-    for i, cat in ipairs(tiles) do
-        local index = (s.summary_page - 1) * SUMMARY_PER_PAGE + i
-        draw_category_tile(cat, rects[i], index)
-        add_region(rects[i], "open_category", cat.id)
+    -- couleur d'une tuile sans image : selon son rang dans le sommaire
+    local rank = {}
+    for i, cat in ipairs(model.summary) do rank[cat.id] = i end
+    for _, e in ipairs(placed) do
+        draw_category_tile(e.item, e.rect, rank[e.item.id] or 1)
+        add_region(e.rect, "open_category", e.item.id)
     end
     draw_side_arrows(s.summary_page, pages, "summary_prev", "summary_next")
     local page_text
@@ -359,8 +362,8 @@ local function draw_zoom()
     local x1, x2 = ZOOM_PANEL_X1, ZOOM_PANEL_X2
     ui.text_center({x1, 140, x2, 280}, o.code or "", 110, C.text)
     if o.is_new then
-        local w = ui.font:width("Nouveau", 40) + 28
-        ui.tag(x1 + ((x2 - x1) - w) / 2, 300, "Nouveau", 40, C.new, C.white, "left")
+        local w = ui.font:width(badge_text(), 40) + 28
+        ui.tag(x1 + ((x2 - x1) - w) / 2, 300, badge_text(), 40, C.new, C.white, "left")
     end
 
     local sel = a.selection

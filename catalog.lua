@@ -30,6 +30,7 @@ function M.build(config, clock)
     local model = {
         summary = {}, by_category = {}, idle_offers = {},
         info_pages = {}, offer_by_id = {}, info_by_category = {},
+        summary_regular = {}, summary_special = {},
     }
     local new_days = tonumber(config.new_days) or 7
     local valid = clock and clock.valid and true or false
@@ -113,6 +114,16 @@ function M.build(config, clock)
         if list and #list > 0 then
             model.summary[#model.summary + 1] =
                 { id = c.id, name = c.name, tile = c.tile, count = #list, kind = c.kind }
+        end
+    end
+    -- tuiles speciales (NOUVEAUTES, pages d'informations) : epinglees en bas
+    -- au centre du sommaire, sauf si l'option est decochee
+    local pin = config.summary_specials_bottom ~= false
+    for _, e in ipairs(model.summary) do
+        if pin and (e.auto or e.kind == "info") then
+            model.summary_special[#model.summary_special + 1] = e
+        else
+            model.summary_regular[#model.summary_regular + 1] = e
         end
     end
     return model

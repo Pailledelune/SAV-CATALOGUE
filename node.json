@@ -254,6 +254,20 @@
             "default": "Nos offres d'occasion"
         },
         {
+            "title": "Texte du badge des nouveautés",
+            "ui_width": 4,
+            "name": "new_badge_text",
+            "type": "string",
+            "default": "Nouveau"
+        },
+        {
+            "title": "NOUVEAUTÉS et pages d'informations en bas au centre du sommaire",
+            "ui_width": 4,
+            "name": "summary_specials_bottom",
+            "type": "boolean",
+            "default": true
+        },
+        {
             "title": "Nom de la catégorie des nouveautés",
             "ui_width": 4,
             "name": "new_category_name",

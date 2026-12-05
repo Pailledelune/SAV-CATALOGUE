@@ -120,3 +120,50 @@ def test_header_is_70px_and_content_follows(lua):
     m = mod(lua)
     assert py(m.ZONES.header) == [0, 0, 1920, 70]
     assert py(m.ZONES.content) == [0, 70, 1920, 980]
+
+
+def items(lua, names):
+    return lua_table(lua, [lua_table(lua, {"id": n}) for n in names])
+
+
+def place(lua, regular, special, page):
+    m = mod(lua)
+    out = m.summary_layout(items(lua, regular), items(lua, special), page,
+                           lua_table(lua, GRID_BOX))
+    return [(e["item"]["id"], py(e["rect"])) for e in out.values()]
+
+
+def cols_rows(rect):
+    # colonne / rangee (0..5 / 0..3) d'une tuile 260x197 dans GRID_BOX
+    return round((rect[0] - 130) / 280), round((rect[1] - 101) / 217)
+
+
+def test_specials_pinned_bottom_center_row_4(lua):
+    got = place(lua, ["a", "b", "c", "d", "e", "f", "g"], ["new", "info"], 1)
+    pos = {i: cols_rows(r) for i, r in got}
+    assert pos["new"] == (2, 3) and pos["info"] == (3, 3)
+    # les categories ordinaires partent du haut, la rangee incomplete centree
+    assert [pos[k][1] for k in "abcdefg"] == [0] * 6 + [1]
+    assert pos["g"][0] == 2 or pos["g"][0] == 3
+
+
+def test_regulars_fill_row_4_sides_then_next_page(lua):
+    reg = ["r%d" % i for i in range(25)]
+    got = place(lua, reg, ["new", "info"], 1)
+    assert len(got) == 24
+    pos = {i: cols_rows(r) for i, r in got}
+    assert pos["new"] == (2, 3) and pos["info"] == (3, 3)
+    row4 = sorted(c for i, (c, r) in pos.items() if r == 3 and i.startswith("r"))
+    assert row4 == [0, 1, 4, 5]
+    page2 = place(lua, reg, ["new", "info"], 2)
+    assert [i for i, _ in page2] == ["r22", "r23", "r24"]
+    m = mod(lua)
+    assert m.summary_pages(25, 2) == 2 and m.summary_pages(22, 2) == 1
+    assert m.summary_pages(0, 0) == 1
+
+
+def test_no_specials_keeps_centered_grid(lua):
+    got = place(lua, ["a", "b", "c"], [], 1)
+    m = mod(lua)
+    expect = py(m.summary_grid(3, lua_table(lua, GRID_BOX)))
+    assert [r for _, r in got] == expect

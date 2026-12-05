@@ -32,7 +32,11 @@ local function index_in(list, id)
 end
 
 local function summary_pages(self)
-    return layout.pages(#self.model.summary, SUMMARY_PER_PAGE)
+    local m = self.model
+    if m.summary_regular then
+        return layout.summary_pages(#m.summary_regular, #(m.summary_special or {}))
+    end
+    return layout.pages(#m.summary, SUMMARY_PER_PAGE)
 end
 
 local function category_list(self, cat_id)
