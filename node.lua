@@ -220,17 +220,19 @@ end
 ---------------------------------------------------------------- en-tete, fleches
 
 local function draw_header(title, page_text, back)
-    ui.rect(Z.header, C.dark)
+    ui.rect(Z.header, C.white)
+    -- fin filet sous la barre blanche pour la detacher du contenu
+    ui.rect({0, Z.header[4] - 2, 1920, Z.header[4]}, C.tile)
     if back then
         local r = {15, 12, 345, 88}
         ui.button(r, "Sommaire", 40, C.button)
         add_region({0, 0, 360, 100}, "home")
     end
-    ui.text_center({370, 0, 1250, 100}, title or "", 52, C.white)
+    ui.text_center({370, 0, 1250, 100}, title or "", 52, C.text)
     if page_text then
         local size = 36
         local w = ui.font:width(page_text, size)
-        ui.text(1480 - w, 50 - size / 2, page_text, size, C.white)
+        ui.text(1480 - w, 50 - size / 2, page_text, size, C.grey)
     end
     local sel = {1500, 12, 1905, 88}
     ui.button(sel, "Ma sélection (" .. a.selection:count() .. ")", 40, C.accent)
@@ -276,8 +278,8 @@ local function draw_category_tile(cat, r, index)
         ui.rect(r, cat.auto and C.new or colors[(index - 1) % #colors + 1])
         ui.text_center({r[1], r[2], r[3], strip[2]}, cat.name or "", 40, C.white)
     end
-    ui.rect(strip, C.dark, 0.8)
-    ui.text_center(strip, (cat.name or "") .. " · " .. count_label(cat.count, cat.kind), 24, C.white)
+    ui.rect(strip, C.white)
+    ui.text_center(strip, (cat.name or "") .. " · " .. count_label(cat.count, cat.kind), 24, C.text)
 end
 
 ---------------------------------------------------------------- ecrans

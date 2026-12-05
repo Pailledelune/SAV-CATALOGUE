@@ -57,13 +57,13 @@ Taille d'affichage réelle sur l'écran 1920×1080 :
 | Bandeau en image | **1920×100** | 1920×100 |
 | Logo du bandeau | hauteur **80 px**, largeur ≤ 300 px | 80 px de haut maximum |
 
-Le sommaire affiche **24 catégories par page** (6 colonnes × 4 rangées) ; au-delà, une page suivante s'ajoute (flèches ou glisser). La tuile garde **toujours la même taille** ; s'il y a moins de 24 catégories, les tuiles sont centrées. Les **88 px du bas** du modèle (44 px à l'écran) sont couverts par la bande sombre du nom : garder le sujet au-dessus. Une image d'un autre format remplit quand même la case, recadrée au centre.
+Le sommaire affiche **24 catégories par page** (6 colonnes × 4 rangées) ; au-delà, une page suivante s'ajoute (flèches ou glisser). La tuile garde **toujours la même taille** ; s'il y a moins de 24 catégories, les tuiles sont centrées. Les **88 px du bas** du modèle (44 px à l'écran) sont couverts par la bande blanche du nom : garder le sujet au-dessus. Une image d'un autre format remplit quand même la case, recadrée au centre.
 
 ### Bandeau du bas
 
 Le bandeau affiche le **logo**, le **nom** de l'enseigne et des **messages** courts qui alternent (heure à droite). On peut aussi le remplacer entièrement par **une seule image 1920×100**.
 
-Le fond de l'écran est **blanc uniforme**. Par défaut le bandeau est **transparent** : une image PNG avec couche alpha (logo détouré, par exemple) s'affiche directement sur le blanc, et les textes du bandeau sont sombres. Onglet *Bandeau*, « Fond du bandeau » : choisir « Sombre » pour revenir à une bande foncée avec texte blanc.
+Le fond de l'écran et la barre du haut sont **blancs**. Par défaut le bandeau est **transparent** : une image PNG avec couche alpha (logo détouré, par exemple) s'affiche directement sur le blanc, et les textes du bandeau sont sombres. Onglet *Bandeau*, « Fond du bandeau » : choisir « Sombre » pour revenir à une bande foncée avec texte blanc.
 
 ### Horaires (mode nuit)
 
