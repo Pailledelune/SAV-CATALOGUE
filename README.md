@@ -11,8 +11,8 @@ Tout se fait dans le tableau de bord info-beamer, dans la configuration du packa
 ### Ajouter une offre
 
 1. Préparer l'**image de l'offre** (voir « Préparer une affichette »).
-2. Ouvrir l'éditeur, choisir l'image (PNG ou JPEG) et la **catégorie** dans le menu déroulant.
-3. Valider. La borne attribue automatiquement le **code** (préfixe de la catégorie + numéro, par exemple `TV001`) et enregistre la date d'ajout.
+2. Ouvrir l'éditeur, onglet « Offres » : choisir d'abord la **catégorie** dans le menu déroulant, puis cliquer sur « Ajouter une offre ».
+3. Choisir l'image (PNG ou JPEG) dans la fenêtre de sélection. La borne attribue automatiquement le **code** (préfixe de la catégorie + numéro, par exemple `TV001`) et enregistre la date d'ajout.
 
 Une offre = une seule image, au format **1440×1080 (4:3)**. Une image d'un autre format est affichée entière et centrée, avec des bandes, sans déformation.
 
@@ -49,6 +49,10 @@ Le bandeau affiche le **logo**, le **nom** de l'enseigne et des **messages** cou
 ### Horaires (mode nuit)
 
 Les horaires d'ouverture se règlent par jour de la semaine. En dehors de ces plages, la borne passe en **mode nuit** : écran noir.
+
+### Emplacement et fuseau horaire
+
+Renseigner l'**emplacement** de l'appareil (et donc son fuseau horaire) dans le tableau de bord info-beamer, page de l'appareil. C'est lui qui détermine « aujourd'hui » (badge « Nouveau », dates de retrait), le **mode nuit** et l'heure affichée dans le bandeau.
 
 ### Si la borne n'est pas à l'heure ou n'a pas de réseau
 
