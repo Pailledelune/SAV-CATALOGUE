@@ -64,7 +64,8 @@ def test_empty_category_hidden(lua):
 def test_summary_count(lua):
     offers = [offer("a", code="TV001"), offer("b", code="TV002"), offer("c", code="TV003", ends="2026-01-01")]
     m = build(lua, [cat("c1", "TV")], offers)
-    assert m["summary"] == [{"id": "c1", "name": "TV", "tile": "t-c1", "count": 2, "kind": "offers"}]
+    assert m["summary"] == [{"id": "c1", "name": "TV", "tile": "t-c1", "count": 2, "kind": "offers",
+                             "show_name": True, "show_count": True}]
 
 
 def test_info_not_in_summary(lua):
@@ -163,3 +164,12 @@ def test_summary_split_regular_and_specials(lua):
     m = build(lua, cats, offers, summary_specials_bottom=False)
     assert [s["id"] for s in m["summary_regular"]] == [NEW, "c1", "i", "c2"]
     assert m.get("summary_special", {}) in ({}, [])
+
+
+def test_summary_entries_carry_label_options(lua):
+    cats = [cat("c1", show_name=False), cat("c2", show_count=False), cat("c3")]
+    offers = [offer("a", "c1", added="2026-12-05"), offer("b", "c2"), offer("c", "c3")]
+    m = build(lua, cats, offers, new_category_show_name=False)
+    e = {s["id"]: (s["show_name"], s["show_count"]) for s in m["summary"]}
+    assert e["c1"] == (False, True) and e["c2"] == (True, False) and e["c3"] == (True, True)
+    assert e[NEW] == (False, True)

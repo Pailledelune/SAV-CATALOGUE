@@ -77,7 +77,12 @@ def test_new_badge_and_summary_placement_options():
     assert opts["summary_specials_bottom"]["default"] is True
 
 
-def test_tile_name_and_count_options():
+def test_tile_name_and_count_options_per_category():
     opts = {o["name"]: o for o in load("node.json")["options"]}
-    for key in ("tile_show_name", "tile_show_count"):
+    # plus de reglage global : par categorie, et pour NOUVEAUTES dans les reglages
+    assert "tile_show_name" not in opts and "tile_show_count" not in opts
+    items = {i["name"]: i for i in opts["categories"]["items"]}
+    for key in ("show_name", "show_count"):
+        assert items[key]["type"] == "boolean" and items[key]["default"] is True
+    for key in ("new_category_show_name", "new_category_show_count"):
         assert opts[key]["type"] == "boolean" and opts[key]["default"] is True

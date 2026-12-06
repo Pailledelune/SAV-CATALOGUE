@@ -98,8 +98,12 @@ def test_badge_and_placement_settings_saved(editor):
     assert cfg["new_badge_text"] == "Arrivage" and cfg["summary_specials_bottom"] is False
 
 
-def test_tile_label_settings_saved(editor):
-    commit(editor, "set_config", {"key": "tile_show_name", "val": False})
-    commit(editor, "set_config", {"key": "tile_show_count", "val": False})
+def test_tile_label_settings_per_category(editor):
+    commit(editor, "add_category", {"id": "c-x"})
+    cat = [c for c in saved(editor)["categories"] if c["id"] == "c-x"][0]
+    assert cat["show_name"] is True and cat["show_count"] is True
+    commit(editor, "update_category", {"id": "c-x", "key": "show_name", "val": False})
+    commit(editor, "set_config", {"key": "new_category_show_count", "val": False})
     cfg = saved(editor)
-    assert cfg["tile_show_name"] is False and cfg["tile_show_count"] is False
+    cat = [c for c in cfg["categories"] if c["id"] == "c-x"][0]
+    assert cat["show_name"] is False and cfg["new_category_show_count"] is False

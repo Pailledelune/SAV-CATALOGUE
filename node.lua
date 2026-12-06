@@ -276,7 +276,7 @@ end
 
 local function draw_category_tile(cat, r, index)
     local label = layout.tile_label(cat.name, cat.count,
-                                    config.tile_show_name ~= false, config.tile_show_count ~= false)
+                                    cat.show_name ~= false, cat.show_count ~= false)
     -- sans intitule, pas de bande : le visuel occupe toute la tuile
     local strip = {r[1], r[4] - (label and TILE_STRIP_H or 0), r[3], r[4]}
     if has_image(cat.tile) then

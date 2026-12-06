@@ -78,6 +78,20 @@
                     "name": "in_idle",
                     "type": "boolean",
                     "default": true
+                },
+                {
+                    "title": "Nom affiché sous la tuile",
+                    "ui_width": 4,
+                    "name": "show_name",
+                    "type": "boolean",
+                    "default": true
+                },
+                {
+                    "title": "Quantité affichée sous la tuile",
+                    "ui_width": 4,
+                    "name": "show_count",
+                    "type": "boolean",
+                    "default": true
                 }
             ],
             "default": [
@@ -261,16 +275,16 @@
             "default": "Nouveau"
         },
         {
-            "title": "Afficher le nom sous les tuiles du sommaire",
+            "title": "Nom affiché sous la tuile NOUVEAUTÉS",
             "ui_width": 4,
-            "name": "tile_show_name",
+            "name": "new_category_show_name",
             "type": "boolean",
             "default": true
         },
         {
-            "title": "Afficher la quantité sous les tuiles du sommaire",
+            "title": "Quantité affichée sous la tuile NOUVEAUTÉS",
             "ui_width": 4,
-            "name": "tile_show_count",
+            "name": "new_category_show_count",
             "type": "boolean",
             "default": true
         },

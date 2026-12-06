@@ -108,6 +108,7 @@ const store = new Vuex.Store({
       state.config.categories.push({
         id: id, name: 'Nouvelle catégorie', kind: 'offers', prefix: '',
         tile: DEFAULT_ASSET, on_summary: true, in_idle: true,
+        show_name: true, show_count: true,
       })
     },
     update_category(state, {id, key, val}) {
@@ -393,6 +394,20 @@ Vue.component('categories-tab', {
                 Dans le défilement au repos
               </label>
             </div>
+            <div class='checkbox'>
+              <label>
+                <input type='checkbox' :checked='c.show_name !== false'
+                  @change='update(c, "show_name", $event.target.checked)'>
+                Nom affiché sous la tuile
+              </label>
+            </div>
+            <div class='checkbox'>
+              <label>
+                <input type='checkbox' :checked='c.show_count !== false'
+                  @change='update(c, "show_count", $event.target.checked)'>
+                Quantité (X) affichée sous la tuile
+              </label>
+            </div>
           </div>
         </div>
         <div class='alert alert-warning' style='margin: 8px 0 0' v-if='delete_errors[c.id]'>
@@ -551,6 +566,20 @@ Vue.component('settings-tab', {
             @change='set_value("new_badge_text", $event.target.value.trim() || "Nouveau")'>
         </div>
       </div>
+      <div class='checkbox-inline' style='padding-left: 0'>
+        <label class='checkbox-inline'>
+          <input type='checkbox' :checked='config.new_category_show_name !== false'
+            :disabled='config.new_category === false'
+            @change='set_value("new_category_show_name", $event.target.checked)'>
+          Nom affiché sous la tuile
+        </label>
+        <label class='checkbox-inline'>
+          <input type='checkbox' :checked='config.new_category_show_count !== false'
+            :disabled='config.new_category === false'
+            @change='set_value("new_category_show_count", $event.target.checked)'>
+          Quantité (X) affichée sous la tuile
+        </label>
+      </div>
       <h3>Sommaire</h3>
       <div class='checkbox'>
         <label>
@@ -559,24 +588,7 @@ Vue.component('settings-tab', {
           Placer la catégorie des nouveautés et les pages d'informations en bas au centre (4e rangée)
         </label>
       </div>
-      <div class='checkbox'>
-        <label>
-          <input type='checkbox' :checked='config.tile_show_name !== false'
-            @change='set_value("tile_show_name", $event.target.checked)'>
-          Afficher le nom de la catégorie sous la tuile
-        </label>
-      </div>
-      <div class='checkbox'>
-        <label>
-          <input type='checkbox' :checked='config.tile_show_count !== false'
-            @change='set_value("tile_show_count", $event.target.checked)'>
-          Afficher la quantité (X) sous la tuile
-        </label>
-      </div>
-      <p class='help-block'>
-        Image de tuile : 520×394 (affichée en 260×197). Avec le nom ou la quantité, les 88 px du bas
-        de l'image sont couverts par la bande blanche ; sans les deux, l'image est visible en entier.
-      </p>
+
       <h3>Horaires d'ouverture</h3>
       <p class='help-block'>En dehors de ces horaires, la borne passe en mode nuit (écran noir).</p>
       <table class='table table-condensed'>

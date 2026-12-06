@@ -100,7 +100,9 @@ function M.build(config, clock)
         if type(name) ~= "string" or name == "" then name = M.NEW_NAME end
         model.by_category[M.NEW_ID] = news
         model.summary[1] = { id = M.NEW_ID, name = name, count = #news, auto = true,
-                             kind = "offers" }
+                             kind = "offers",
+                             show_name = config.new_category_show_name ~= false,
+                             show_count = config.new_category_show_count ~= false }
     end
 
     for _, c in ipairs(order) do
@@ -113,7 +115,8 @@ function M.build(config, clock)
         end
         if list and #list > 0 then
             model.summary[#model.summary + 1] =
-                { id = c.id, name = c.name, tile = c.tile, count = #list, kind = c.kind }
+                { id = c.id, name = c.name, tile = c.tile, count = #list, kind = c.kind,
+                  show_name = c.show_name ~= false, show_count = c.show_count ~= false }
         end
     end
     -- tuiles speciales (NOUVEAUTES, pages d'informations) : epinglees en bas
