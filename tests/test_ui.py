@@ -86,3 +86,27 @@ def test_image_default_still_fits(lua):
     lua.eval("function(ui) ui.image(cache, 'tv.png', {0, 0, 400, 800}) end")(ui)
     d = list(lua.globals().img_draws[1].values())
     assert d == [0, 200, 400, 600, 1]
+
+
+def test_wrap_keeps_size_by_breaking_lines(lua):
+    ui = load_ui(lua)
+    # police factice : largeur = nb d'octets x taille
+    size, lines = ui.fit_wrapped("NOUVEAUX ARRIVAGES SAV", 40, 20, 240, 150)
+    lines = list(lines.values())
+    assert len(lines) > 1
+    assert size >= 24
+    assert all(len(l.encode()) * size <= 240 for l in lines)
+    assert " ".join(lines) == "NOUVEAUX ARRIVAGES SAV"
+
+
+def test_wrap_short_text_stays_on_one_line(lua):
+    ui = load_ui(lua)
+    size, lines = ui.fit_wrapped("TV", 40, 20, 240, 150)
+    assert size == 40 and list(lines.values()) == ["TV"]
+
+
+def test_wrap_shrinks_when_lines_do_not_fit_height(lua):
+    ui = load_ui(lua)
+    size, lines = ui.fit_wrapped("UN DEUX TROIS QUATRE CINQ SIX", 40, 16, 120, 60)
+    n = len(list(lines.values()))
+    assert n * size * 1.15 <= 60 + 1e-9 or size == 16

@@ -176,6 +176,52 @@ function M.text_center(r, text, size, c, alpha)
     M.text(r[1] + (bw - w) / 2, r[2] + (bh - size) / 2, text, size, c, alpha)
 end
 
+local LINE_H = 1.15   -- interligne (multiple de la taille)
+
+-- Decoupe text en lignes de largeur <= max_w a la taille donnee ; nil si un
+-- mot seul est trop large.
+local function wrap(text, size, max_w)
+    local lines, cur = {}, nil
+    for word in tostring(text):gmatch("%S+") do
+        if M.font:width(word, size) > max_w then return nil end
+        local try = cur and (cur .. " " .. word) or word
+        if cur and M.font:width(try, size) > max_w then
+            lines[#lines + 1] = cur
+            cur = word
+        else
+            cur = try
+        end
+    end
+    if cur then lines[#lines + 1] = cur end
+    return lines
+end
+
+-- Plus grande taille (de max_size a min_size) a laquelle le texte, coupe aux
+-- espaces, tient dans max_w x max_h. Renvoie la taille et les lignes.
+function M.fit_wrapped(text, max_size, min_size, max_w, max_h)
+    for size = max_size, min_size, -2 do
+        local lines = wrap(text, size, max_w)
+        if lines and #lines * size * LINE_H <= max_h then
+            return size, lines
+        end
+    end
+    return min_size, wrap(text, min_size, max_w) or {tostring(text)}
+end
+
+-- Texte centre dans r, sur plusieurs lignes si besoin (taille gardee lisible).
+function M.text_wrap_center(r, text, max_size, min_size, c, alpha)
+    local bw, bh = r[3] - r[1], r[4] - r[2]
+    local size, lines = M.fit_wrapped(text, max_size, min_size, bw - 20, bh - 10)
+    local lh = size * LINE_H
+    local y = r[2] + (bh - #lines * lh) / 2 + (lh - size) / 2
+    for _, line in ipairs(lines) do
+        local s = M.fit_size(line, size, bw - 20)
+        local w = M.font:width(line, s)
+        M.text(r[1] + (bw - w) / 2, y, line, s, c, alpha)
+        y = y + lh
+    end
+end
+
 -- Etiquette (fond + texte) ; ancre en haut a gauche (align "left") ou
 -- en haut a droite (align "right") au point x, y. Renvoie le rectangle.
 function M.tag(x, y, text, size, bg, fg, align, alpha)

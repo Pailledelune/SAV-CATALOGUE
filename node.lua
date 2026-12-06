@@ -286,7 +286,7 @@ local function draw_category_tile(cat, r, index)
         local colors = ui.TILE_COLORS
         -- tuile automatique des nouveautes : couleur du badge « Nouveau »
         ui.rect(r, cat.auto and C.new or colors[(index - 1) % #colors + 1])
-        ui.text_center({r[1], r[2], r[3], strip[2]}, cat.name or "", 40, C.white)
+        ui.text_wrap_center({r[1], r[2], r[3], strip[2]}, cat.name or "", 40, 22, C.white)
     end
     if label then
         ui.rect(strip, C.white)
