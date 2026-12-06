@@ -187,6 +187,16 @@ function M.summary_layout(regular, special, page, box, gap)
     return out
 end
 
+-- Intitule de la bande du bas d'une tuile du sommaire, ou nil s'il n'y a
+-- rien a afficher (la bande disparait et le visuel occupe toute la tuile).
+function M.tile_label(name, count, show_name, show_count)
+    local parts = {}
+    if show_name and name and name ~= "" then parts[#parts + 1] = name end
+    if show_count then parts[#parts + 1] = "(" .. (count or 0) .. ")" end
+    if #parts == 0 then return nil end
+    return table.concat(parts, " ")
+end
+
 -- Derniere region ajoutee gagne ; x1/y1 inclus, x2/y2 exclus.
 function M.hit(regions, x, y)
     for i = #regions, 1, -1 do

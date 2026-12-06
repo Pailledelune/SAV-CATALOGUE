@@ -167,3 +167,12 @@ def test_no_specials_keeps_centered_grid(lua):
     m = mod(lua)
     expect = py(m.summary_grid(3, lua_table(lua, GRID_BOX)))
     assert [r for _, r in got] == expect
+
+
+def test_tile_label_name_and_count_options(lua):
+    m = mod(lua)
+    assert m.tile_label("Téléviseurs", 3, True, True) == "Téléviseurs (3)"
+    assert m.tile_label("Téléviseurs", 3, False, True) == "(3)"
+    assert m.tile_label("Téléviseurs", 3, True, False) == "Téléviseurs"
+    # ni nom ni quantite : pas de bande, le visuel occupe toute la tuile
+    assert m.tile_label("Téléviseurs", 3, False, False) is None

@@ -110,6 +110,15 @@ def make_tile(path):
     img.save(path)
 
 
+def make_tile_full(path):
+    # tuile sans nom ni quantite (reglage du sommaire) : toute l'image est visible
+    w, h = 520, 394
+    img = Image.new("RGB", (w, h), (255, 255, 255))
+    draw = ImageDraw.Draw(img)
+    _zone(draw, (0, 0, w - 1, h - 1), "Visuel de la catégorie\n(image entière visible)", 30)
+    img.save(path)
+
+
 def make_templates(output_dir):
     if not os.path.isdir(output_dir):
         os.makedirs(output_dir)
@@ -118,8 +127,10 @@ def make_templates(output_dir):
     make_offer(offer)
     tile = os.path.join(output_dir, "tuile-520x394.png")
     make_info(info)
+    full = os.path.join(output_dir, "tuile-pleine-520x394.png")
     make_tile(tile)
-    return offer, info, tile
+    make_tile_full(full)
+    return offer, info, tile, full
 
 
 if __name__ == "__main__":

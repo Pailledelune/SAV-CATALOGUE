@@ -96,3 +96,10 @@ def test_badge_and_placement_settings_saved(editor):
     commit(editor, "set_config", {"key": "summary_specials_bottom", "val": False})
     cfg = saved(editor)
     assert cfg["new_badge_text"] == "Arrivage" and cfg["summary_specials_bottom"] is False
+
+
+def test_tile_label_settings_saved(editor):
+    commit(editor, "set_config", {"key": "tile_show_name", "val": False})
+    commit(editor, "set_config", {"key": "tile_show_count", "val": False})
+    cfg = saved(editor)
+    assert cfg["tile_show_name"] is False and cfg["tile_show_count"] is False

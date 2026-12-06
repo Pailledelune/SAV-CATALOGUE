@@ -37,11 +37,12 @@ Dans la liste (filtrable par catégorie, avec le code affiché), supprimer l'off
 
 ### Préparer une affichette avec les modèles
 
-Le dossier `modeles/` contient trois modèles à ouvrir dans un logiciel de retouche d'image (zones en gris clair à remplacer, ne pas les laisser dans l'image finale) :
+Le dossier `modeles/` contient quatre modèles à ouvrir dans un logiciel de retouche d'image (zones en gris clair à remplacer, ne pas les laisser dans l'image finale) :
 
 - `offre-1440x1080.png` : zones « Photo du produit », « Prix », « Description / état / garantie ». Les deux zones hachurées en haut sont **réservées** : à gauche le badge « Nouveau » (220×90), à droite le code (260×90), ajoutés par la borne. Laisser ces zones libres.
 - `info-1920x980.png` : modèle des pages d'informations (« Titre », « Visuel », « Texte »).
-- `tuile-520x394.png` : image de tuile de catégorie du sommaire (zone hachurée du bas réservée au nom).
+- `tuile-520x394.png` : image de tuile de catégorie du sommaire (zone hachurée du bas réservée au nom et à la quantité).
+- `tuile-pleine-520x394.png` : la même tuile quand le nom et la quantité sont masqués (image entière visible).
 
 Garder la marge de 40 px autour du contenu (sauf pour la tuile), puis exporter en PNG ou JPEG à la taille exacte du modèle.
 
@@ -53,11 +54,11 @@ Taille d'affichage réelle sur l'écran 1920×1080 :
 |---|---|---|
 | Offre (affichette) | **1440×1080** (4:3) | 1307×980 au repos, 1213×910 en grand, 540×405 dans la grille 3×2 |
 | Page d'informations | **1920×980** | 1920×980 au repos ; 1660×847 quand on l'ouvre depuis le sommaire |
-| Tuile de catégorie | **520×394** (modèle `tuile-520x394.png`) | 260×197, quel que soit le nombre de catégories |
+| Tuile de catégorie | **520×394** (modèles `tuile-520x394.png` / `tuile-pleine-520x394.png`) | 260×197, quel que soit le nombre de catégories ; partie visible 260×153 avec nom ou quantité, 260×197 sans |
 | Bandeau en image | **1920×100** | 1920×100 |
 | Logo du bandeau | hauteur **80 px**, largeur ≤ 300 px | 80 px de haut maximum |
 
-Le sommaire affiche **24 catégories par page** (6 colonnes × 4 rangées). Par défaut, **NOUVEAUTÉS** et les pages d'informations (Infos SAV) sont placées **en bas au centre, sur la 4e rangée** ; les autres catégories remplissent les rangées depuis le haut (réglable dans *Réglages*, « Sommaire »). Chaque tuile affiche le nom suivi de la quantité entre parenthèses, ex. « Téléviseurs (3) ». Au-delà de 24 tuiles, une page suivante s'ajoute (flèches ou glisser). La tuile garde **toujours la même taille** ; s'il y a moins de 24 catégories, les tuiles sont centrées. Les **88 px du bas** du modèle (44 px à l'écran) sont couverts par la bande blanche du nom : garder le sujet au-dessus. Une image d'un autre format remplit quand même la case, recadrée au centre.
+Le sommaire affiche **24 catégories par page** (6 colonnes × 4 rangées). Par défaut, **NOUVEAUTÉS** et les pages d'informations (Infos SAV) sont placées **en bas au centre, sur la 4e rangée** ; les autres catégories remplissent les rangées depuis le haut (réglable dans *Réglages*, « Sommaire »). Chaque tuile affiche le nom suivi de la quantité entre parenthèses, ex. « Téléviseurs (3) ». Au-delà de 24 tuiles, une page suivante s'ajoute (flèches ou glisser). La tuile garde **toujours la même taille** ; s'il y a moins de 24 catégories, les tuiles sont centrées. Le nom et la quantité sous les tuiles s'affichent ou se masquent dans *Réglages*, « Sommaire ». Si au moins l'un des deux est affiché, les **88 px du bas** du modèle (44 px à l'écran) sont couverts par la bande blanche : garder le sujet au-dessus (zone visible 520×306 dans le fichier). Si les deux sont masqués, la bande disparaît et **l'image 520×394 est visible en entier**. Une image d'un autre format remplit quand même la case, recadrée au centre.
 
 ### Bandeau du bas
 

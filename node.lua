@@ -275,7 +275,10 @@ local function draw_offer_tile(o, r)
 end
 
 local function draw_category_tile(cat, r, index)
-    local strip = {r[1], r[4] - TILE_STRIP_H, r[3], r[4]}
+    local label = layout.tile_label(cat.name, cat.count,
+                                    config.tile_show_name ~= false, config.tile_show_count ~= false)
+    -- sans intitule, pas de bande : le visuel occupe toute la tuile
+    local strip = {r[1], r[4] - (label and TILE_STRIP_H or 0), r[3], r[4]}
     if has_image(cat.tile) then
         ui.rect(r, C.dark)
         ui.image(images, thumb_file(cat.tile), r, 1, nil, r[3] - r[1], r[4] - r[2], true)
@@ -285,8 +288,10 @@ local function draw_category_tile(cat, r, index)
         ui.rect(r, cat.auto and C.new or colors[(index - 1) % #colors + 1])
         ui.text_center({r[1], r[2], r[3], strip[2]}, cat.name or "", 40, C.white)
     end
-    ui.rect(strip, C.white)
-    ui.text_center(strip, (cat.name or "") .. " (" .. (cat.count or 0) .. ")", 24, C.text)
+    if label then
+        ui.rect(strip, C.white)
+        ui.text_center(strip, label, 24, C.text)
+    end
 end
 
 ---------------------------------------------------------------- ecrans

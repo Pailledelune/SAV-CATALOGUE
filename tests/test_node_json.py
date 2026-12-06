@@ -75,3 +75,9 @@ def test_new_badge_and_summary_placement_options():
     assert opts["new_badge_text"]["default"] == "Nouveau"
     assert opts["summary_specials_bottom"]["type"] == "boolean"
     assert opts["summary_specials_bottom"]["default"] is True
+
+
+def test_tile_name_and_count_options():
+    opts = {o["name"]: o for o in load("node.json")["options"]}
+    for key in ("tile_show_name", "tile_show_count"):
+        assert opts[key]["type"] == "boolean" and opts[key]["default"] is True

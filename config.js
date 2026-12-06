@@ -559,6 +559,24 @@ Vue.component('settings-tab', {
           Placer la catégorie des nouveautés et les pages d'informations en bas au centre (4e rangée)
         </label>
       </div>
+      <div class='checkbox'>
+        <label>
+          <input type='checkbox' :checked='config.tile_show_name !== false'
+            @change='set_value("tile_show_name", $event.target.checked)'>
+          Afficher le nom de la catégorie sous la tuile
+        </label>
+      </div>
+      <div class='checkbox'>
+        <label>
+          <input type='checkbox' :checked='config.tile_show_count !== false'
+            @change='set_value("tile_show_count", $event.target.checked)'>
+          Afficher la quantité (X) sous la tuile
+        </label>
+      </div>
+      <p class='help-block'>
+        Image de tuile : 520×394 (affichée en 260×197). Avec le nom ou la quantité, les 88 px du bas
+        de l'image sont couverts par la bande blanche ; sans les deux, l'image est visible en entier.
+      </p>
       <h3>Horaires d'ouverture</h3>
       <p class='help-block'>En dehors de ces horaires, la borne passe en mode nuit (écran noir).</p>
       <table class='table table-condensed'>

@@ -261,6 +261,20 @@
             "default": "Nouveau"
         },
         {
+            "title": "Afficher le nom sous les tuiles du sommaire",
+            "ui_width": 4,
+            "name": "tile_show_name",
+            "type": "boolean",
+            "default": true
+        },
+        {
+            "title": "Afficher la quantité sous les tuiles du sommaire",
+            "ui_width": 4,
+            "name": "tile_show_count",
+            "type": "boolean",
+            "default": true
+        },
+        {
             "title": "NOUVEAUTÉS et pages d'informations en bas au centre du sommaire",
             "ui_width": 4,
             "name": "summary_specials_bottom",
